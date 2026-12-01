@@ -309,7 +309,7 @@ func WarmArchive() error {
 	}
 	loadCatalog()
 	if assets.Archive != nil {
-		if _, err := assets.Archive.ReadFile(fishSilhouette); err != nil {
+		if _, err := readFishSilhouette(); err != nil {
 			log.Printf("cherry: fish silhouette: %v", err)
 		}
 	}

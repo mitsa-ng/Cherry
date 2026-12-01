@@ -349,7 +349,7 @@ func HandleGatherImage(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	if !assets.Archive.ServeKey(w, r, "static/garden01/items/item"+strconv.FormatInt(id, 10)+".png") {
+	if !assets.Archive.ServeKey(w, r, "static/garden01/items/item"+strconv.FormatInt(id, 10)+".png") && !serveGatherStandIn(w, id) {
 		http.NotFound(w, r)
 	}
 }

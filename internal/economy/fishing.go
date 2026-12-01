@@ -451,7 +451,7 @@ func HandleFishImage(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	raw, err := assets.Archive.ReadFile(fishSilhouette)
+	raw, err := readFishSilhouette()
 	if err != nil {
 		http.NotFound(w, r)
 		return

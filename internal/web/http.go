@@ -1291,6 +1291,10 @@ func handleRoot(w http.ResponseWriter, r *http.Request) {
 	if !assets.Archive.Streaming() && economy.ServeGardenCraftArt(w, r) {
 		return
 	}
+	// naot-server: a Garden material icon neither path had gets Cherry's stand-in.
+	if economy.ServeGatherStandIn(w, r) {
+		return
+	}
 	// A converted iOS-only item (cmd/cherry-assets convert) answers from the local generated tree when R2 did not.
 	if assets.ServeGeneratedItem(w, r) {
 		return
