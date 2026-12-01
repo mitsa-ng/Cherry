@@ -1,6 +1,7 @@
 package web
 
 import (
+	"errors"
 	"fmt"
 	"log"
 
@@ -10,17 +11,21 @@ import (
 // PurgeGuests deletes every guest account and everything it left (naot-server: guests play without Discord and leave no
 // data behind; the operator's daily timer asks for it at a start, cmd/cherry). It runs before the chat registry loads and
 // before any listener opens, so no client holds a guest's session and no cache other than the stores holds its rows. It
-// returns how many accounts went; it stops at the first failure.
+// returns how many accounts went; a guest that fails is reported and skipped, and the rest still go.
 func PurgeGuests() (int, error) {
 	store.AccountsMu.Lock()
 	guests := store.GuestAccountsLocked()
 	store.AccountsMu.Unlock()
-	for i, acc := range guests {
+	n := 0
+	var errs []error
+	for _, acc := range guests {
 		if err := purgeGuest(acc); err != nil {
-			return i, fmt.Errorf("guest %s: %w", acc.Aid, err)
+			errs = append(errs, fmt.Errorf("guest %s: %w", acc.Aid, err))
+			continue
 		}
+		n++
 	}
-	return len(guests), nil
+	return n, errors.Join(errs...)
 }
 
 // purgeGuest removes one guest: its circle membership (CirclesMu alone, before the account lock, the lock order), its account

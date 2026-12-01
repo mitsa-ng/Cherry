@@ -118,17 +118,19 @@ func main() {
 		logger.Fatalf("cherry: load accounts: %v", err)
 	}
 	// naot-server guest cleanup: the operator's daily timer leaves <data>/guest-cleanup and restarts the server. The purge runs
-	// here, after the stores load and before the chat registry and any listener, and the marker goes only after it succeeded.
+	// here, after the stores load and before the chat registry and any listener. A failed purge is logged and the server
+	// starts anyway; the marker goes either way, so the guests left wait for the next night's run instead of a restart loop.
 	if dataDir, err := config.DataDir(); err == nil && fileExists(filepath.Join(dataDir, "guest-cleanup")) {
 		marker := filepath.Join(dataDir, "guest-cleanup")
 		n, err := web.PurgeGuests()
 		if err != nil {
-			logger.Fatalf("cherry: guest cleanup: %v (after %d accounts)", err, n)
+			logger.Printf("cherry: guest cleanup failed: %v (%d accounts removed)", err, n)
+		} else {
+			logger.Printf("cherry: guest cleanup removed %d guest accounts", n)
 		}
 		if err := os.Remove(marker); err != nil {
-			logger.Fatalf("cherry: guest cleanup: %v", err)
+			logger.Printf("cherry: guest cleanup: %v", err)
 		}
-		logger.Printf("cherry: guest cleanup removed %d guest accounts", n)
 	}
 	// The limits in effect: the panel's stored values over the configured ones (store.EffectiveLimits). The connection caps
 	// and the request buckets take them here, before any listener starts; the staff panel calls the same function on a save.
