@@ -422,7 +422,7 @@ func MiniPetStroke(aid string, petID int64) (MiniPetStrokeReply, bool) {
 	if _, owned := ownedPet(acc, pet); reply.Final && !owned {
 		name := PetDisplayName(pet)
 		present := rules.Presents[presentPick(len(rules.Presents))]
-		acc.Pets = append(slices.Clone(acc.Pets), store.PetItem{ID: petID, Cd: pet, Name: name, Memo: st.Memo})
+		acc.Pets = append(slices.Clone(acc.Pets), store.PetItem{ID: petID, Cd: pet, Name: name, Memo: st.Memo, Hearts: st.Hearts})
 		acc.InventoryCodes = store.AppendUniqueItemCodes(store.AccountInventoryCodes(acc), []string{present})
 		st.Gift = present
 		st.AdoptedAt = now.Unix()

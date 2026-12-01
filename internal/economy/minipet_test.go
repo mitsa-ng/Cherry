@@ -824,3 +824,29 @@ func TestGrantNewPairedPetGrantsRoomItem(t *testing.T) {
 		t.Fatalf("paired RUPI00007 not granted alongside PUPE0000G: %+v", acc.RoomItems)
 	}
 }
+
+// TestPetHeartVisitingMinipet: a heart to a paired Minipet visiting its owner's room (petId 10^15+aid*10^8+skin, not
+// adopted, so not in Pets) counts on the owner's MiniPetState; another player's heart also counts toward the same pet.
+func TestPetHeartVisitingMinipet(t *testing.T) {
+	testutil.InstallAccounts(t, map[string]*store.Account{
+		"mp-heart": miniPetOwner("7011", 0, true),
+		"mp-guest": {Aid: "7012", Name: "G"},
+	})
+	testutil.SetLab(t, "7011", false)
+	testutil.SetLab(t, "7012", false)
+	now := time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC)
+	miniPetClock(t, now)
+	id := room.MiniPetVisitID("7011", "PUPE0000G")
+	if h, ok := PetHeartSend("7011", id, now); !ok || h.PetHearts != 1 {
+		t.Fatalf("owner's heart to the visiting Minipet = %+v ok %t", h, ok)
+	}
+	if h, ok := PetHeartSend("7012", id, now); !ok || h.PetHearts != 2 {
+		t.Fatalf("guest's heart = %+v ok %t", h, ok)
+	}
+	store.AccountsMu.Lock()
+	st := minipetState(store.AccountByAidLocked("7011"), "PUPE0000G")
+	store.AccountsMu.Unlock()
+	if st.Hearts != 2 {
+		t.Fatalf("visiting Minipet hearts = %d, want 2", st.Hearts)
+	}
+}

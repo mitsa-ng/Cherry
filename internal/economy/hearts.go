@@ -205,7 +205,7 @@ func PetHeartSend(sender string, petID int64, now time.Time) (PetHeart, bool) {
 	if acc == nil || petID <= 0 || heartOnCooldownLocked(acc, key, now) {
 		return PetHeart{}, false
 	}
-	owner, idx := petOwnerLocked(petID)
+	owner, idx, visitor := petOwnerLocked(petID)
 	if owner == nil || owner != acc && store.BlockedBetweenLocked(sender, owner.Aid) {
 		return PetHeart{}, false
 	}
@@ -216,9 +216,18 @@ func PetHeartSend(sender string, petID int64, now time.Time) (PetHeart, bool) {
 		restore()
 		return PetHeart{}, false
 	}
-	pets := slices.Clone(owner.Pets)
-	pets[idx].Hearts++
-	owner.Pets = pets
+	var total int64
+	if idx >= 0 {
+		pets := slices.Clone(owner.Pets)
+		pets[idx].Hearts++
+		owner.Pets = pets
+		total = pets[idx].Hearts
+	} else {
+		st := minipetState(owner, visitor)
+		st.Hearts++
+		setMiniPetState(owner, st)
+		total = st.Hearts
+	}
 	named := []*store.Account{acc}
 	if owner != acc {
 		named = append(named, owner)
@@ -229,26 +238,35 @@ func PetHeartSend(sender string, petID int64, now time.Time) (PetHeart, bool) {
 		return PetHeart{}, false
 	}
 	log.Printf("cherry: pet heart sent aid=%s pet=%d owner=%s sent=%d", sender, petID, owner.Aid, acc.Hearts.Sent)
-	return PetHeart{SentToday: acc.Hearts.Sent, PetHearts: pets[idx].Hearts, QuestDone: questDone}, true
+	return PetHeart{SentToday: acc.Hearts.Sent, PetHearts: total, QuestDone: questDone}, true
 }
 
-// petOwnerLocked finds the account holding the pet petID and its index in Pets. Caller holds AccountsMu.
-func petOwnerLocked(petID int64) (*store.Account, int) {
-	find := func(acc *store.Account) int {
-		if acc == nil {
-			return -1
-		}
+// petOwnerLocked finds the pet petID: its owner and either its index in Pets, or (idx -1) the code of the paired
+// Minipet visiting that owner's room (MiniPetState, not adopted yet). An owned pet's id is the owner's aid*100+n
+// (room.NewPetLocked); a Minipet's is 10^15 + aid*10^8 + skin (room.MiniPetVisitID), kept on adoption. Caller holds
+// AccountsMu.
+func petOwnerLocked(petID int64) (owner *store.Account, idx int, visitor string) {
+	ownerAid := petID / 100
+	if petID >= 1_000_000_000_000_000 {
+		ownerAid = (petID - 1_000_000_000_000_000) / 100_000_000
+	}
+	inPets := func(acc *store.Account) int {
 		return slices.IndexFunc(acc.Pets, func(p store.PetItem) bool { return p.ID == petID })
 	}
-	if acc := store.AccountByAidLocked(strconv.FormatInt(petID/100, 10)); find(acc) >= 0 {
-		return acc, find(acc)
-	}
-	for _, acc := range store.AllAccountsLocked() {
-		if i := find(acc); i >= 0 {
-			return acc, i
+	if acc := store.AccountByAidLocked(strconv.FormatInt(ownerAid, 10)); acc != nil {
+		if i := inPets(acc); i >= 0 {
+			return acc, i, ""
+		}
+		if pet, ok := minipetByID(acc, petID); ok {
+			return acc, -1, pet
 		}
 	}
-	return nil, -1
+	for _, acc := range store.AllAccountsLocked() {
+		if i := inPets(acc); i >= 0 {
+			return acc, i, ""
+		}
+	}
+	return nil, -1, ""
 }
 
 // HeartsLeft returns how many hearts aid may still send today: the daily allowance left (HeartBase

@@ -96,6 +96,7 @@ type MiniPetState struct {
 	Gift       string `json:"gift,omitempty"`       // clothing item code gifted on adoption
 	FirstVisit int64  `json:"firstVisit,omitempty"` // unix seconds of the first visit (or adoption)
 	AdoptedAt  int64  `json:"adoptedAt,omitempty"`  // unix seconds when the pet was adopted
+	Hearts     int64  `json:"hearts,omitempty"`     // hearts received while visiting, before adoption (economy.PetHeartSend)
 }
 
 type RoomPlaced struct {
