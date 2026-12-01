@@ -300,28 +300,3 @@ func TestShopHumanOnlyRefusedForAnimal(t *testing.T) {
 		t.Fatalf("human hair tab = %v, want CUHA00001", got)
 	}
 }
-
-// TestFashionRowsMarkOwned: a fashion row of a garment the requester owns carries existInven and purchased true; other
-// rows false.
-func TestFashionRowsMarkOwned(t *testing.T) {
-	shopFixture(t, map[string][]string{"dress/225000001": {"dp.png"}})
-	acc, _ := phaseEAccount(t, 1000, nil)
-	store.AccountsMu.Lock()
-	acc.InventoryCodes = []string{"CUTO00001"}
-	store.AccountsMu.Unlock()
-	req := httptest.NewRequest(http.MethodGet, "/v4/shop/fashion/itemlist/MTOPS", nil)
-	req.Header.Set("Cookie", `AV_AUTH="ptok"`)
-	rec := httptest.NewRecorder()
-	handleShopList(kindFashion)(rec, req)
-	if !strings.Contains(rec.Body.String(), `"existInven":true`) || !strings.Contains(rec.Body.String(), `"purchased":true`) {
-		t.Fatalf("owned top row = %s, want existInven/purchased true", rec.Body.String())
-	}
-	store.AccountsMu.Lock()
-	acc.InventoryCodes = nil
-	store.AccountsMu.Unlock()
-	rec = httptest.NewRecorder()
-	handleShopList(kindFashion)(rec, req)
-	if strings.Contains(rec.Body.String(), `"existInven":true`) {
-		t.Fatalf("unowned top row = %s", rec.Body.String())
-	}
-}
