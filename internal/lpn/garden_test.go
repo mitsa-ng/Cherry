@@ -543,3 +543,26 @@ func TestGardenWanderTick(t *testing.T) {
 		t.Fatalf("wander msgid to owner = %d", pa.msgid)
 	}
 }
+
+// TestGardenWanderLeash: the random walk keeps a member within gardenWanderLeash of the visitor spawn, never onto a
+// Garden object's tile, and walks a member stranded far away back toward the spawn.
+func TestGardenWanderLeash(t *testing.T) {
+	blocked := gardenBlockedTiles(9001)
+	if !blocked[[2]int{25, 30}] || !blocked[[2]int{32, 37}] {
+		t.Fatalf("the house (25,30, 8x8) is not blocked: %v", blocked[[2]int{25, 30}])
+	}
+	for i := 0; i < 500; i++ {
+		cur := [2]int{34 + gardenWanderLeash, 36 - gardenWanderLeash}
+		next, ok := gardenWanderPick(cur, blocked)
+		if !ok || !gardenWanderAllowed(next) || blocked[next] {
+			t.Fatalf("step from the leash corner to %v (ok %t)", next, ok)
+		}
+	}
+	far := [2]int{5, 5}
+	for i := 0; i < 100; i++ {
+		next, ok := gardenWanderPick(far, map[[2]int]bool{})
+		if !ok || gardenSpawnDist(next) >= gardenSpawnDist(far) {
+			t.Fatalf("a stranded member at %v stepped to %v (ok %t)", far, next, ok)
+		}
+	}
+}

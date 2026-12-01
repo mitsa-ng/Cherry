@@ -228,6 +228,34 @@ func gardenWanderLoop() {
 	}
 }
 
+// gardenWanderLeash is how far (in tiles, either axis) the random walk may take a member from the visitor spawn
+// (34,36). The pack's walkable area is not read, so an unbounded walk drifted members past the lawn's edge and behind
+// scenery, where they stayed (Omatsuri #issues "a player stuck in my garden").
+const gardenWanderLeash = 5
+
+// gardenWanderAllowed reports whether the random walk may step on t: within the leash of the visitor spawn.
+func gardenWanderAllowed(t [2]int) bool {
+	c := gardenSpawnTiles[1]
+	dx, dy := t[0]-c[0], t[1]-c[1]
+	return max(dx, -dx) <= gardenWanderLeash && max(dy, -dy) <= gardenWanderLeash
+}
+
+// gardenWanderStep reports whether the walk may go from cur to t: inside the leash, or for a member already outside it
+// (placed before the leash existed), any step that brings it closer.
+func gardenWanderStep(cur, t [2]int) bool {
+	if gardenWanderAllowed(t) {
+		return true
+	}
+	return !gardenWanderAllowed(cur) && gardenSpawnDist(t) < gardenSpawnDist(cur)
+}
+
+// gardenSpawnDist is the Chebyshev distance from t to the visitor spawn.
+func gardenSpawnDist(t [2]int) int {
+	c := gardenSpawnTiles[1]
+	dx, dy := t[0]-c[0], t[1]-c[1]
+	return max(dx, -dx, dy, -dy)
+}
+
 func gardenWanderPick(cur [2]int, occ map[[2]int]bool) ([2]int, bool) {
 	var cands [][2]int
 	for dx := -3; dx <= 3; dx++ {
@@ -236,7 +264,7 @@ func gardenWanderPick(cur [2]int, occ map[[2]int]bool) ([2]int, bool) {
 				continue
 			}
 			t := [2]int{cur[0] + dx, cur[1] + dy}
-			if t[0] < 0 || t[0] > 59 || t[1] < 0 || t[1] > 59 || occ[t] {
+			if t[0] < 0 || t[0] > 59 || t[1] < 0 || t[1] > 59 || occ[t] || !gardenWanderStep(cur, t) {
 				continue
 			}
 			cands = append(cands, t)
@@ -268,7 +296,7 @@ func gardenWanderTick() {
 		if len(vs) < 2 {
 			continue
 		}
-		occ := map[[2]int]bool{}
+		occ := gardenBlockedTiles(vs[0].owner)
 		for _, v := range vs {
 			occ[[2]int{v.tx, v.ty}] = true
 		}
@@ -408,4 +436,23 @@ func gardenRelayStart(owner, viewer uint64, conn *lockedConn, b1 byte, sid []byt
 		logger.Printf("GARDEN join aid=%d owner=%d roster=%d tile=%d,%d", viewer, owner, len(all)-1, v.x, v.y)
 	}
 	return body
+}
+
+// gardenBlockedTiles is the tiles under the owner's ground Garden objects (house, mailbox, trees, bench ...) on the map
+// the Garden shows, so the random walk never parks a member inside one.
+func gardenBlockedTiles(owner uint64) map[[2]int]bool {
+	aid := strconv.FormatUint(owner, 10)
+	out := map[[2]int]bool{}
+	for _, n := range economy.GardenNPCsFor(aid, economy.GardenMap(aid)) {
+		spec, ok := economy.GardenNPCSpecByKind(n.Kind)
+		if !ok || !spec.Ground {
+			continue
+		}
+		for dx := 0; dx < spec.W; dx++ {
+			for dy := 0; dy < spec.H; dy++ {
+				out[[2]int{n.X + dx, n.Y + dy}] = true
+			}
+		}
+	}
+	return out
 }
