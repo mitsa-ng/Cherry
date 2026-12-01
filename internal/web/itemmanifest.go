@@ -37,6 +37,11 @@ func itemManifestBody() ([]byte, int) {
 		for _, id := range ix.IDs(kind) {
 			prefix := kind + "/" + strconv.FormatInt(id, 10) + "/"
 			for _, name := range ix.Names(kind, id) {
+				// A "<name>__" file is a device's unfinished download copied in with a backup (empty, 33 of them in
+				// naot-server's bucket): never a file the game asks for.
+				if strings.HasSuffix(name, "__") {
+					continue
+				}
 				plain.WriteString(prefix)
 				plain.WriteString(name)
 				plain.WriteByte('\n')

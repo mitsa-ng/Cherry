@@ -16,7 +16,7 @@ import (
 // TestItemManifest: the manifest lists every original item file as kind/id/file, gzipped, with the count header.
 func TestItemManifest(t *testing.T) {
 	root := t.TempDir()
-	for _, f := range []string{"dress/225000001/dp.png", "dress/225000001/fl_l0_a00.png", "interior/121700001/1409_iteminfo.artsitem"} {
+	for _, f := range []string{"dress/225000001/dp.png", "dress/225000001/fl_l0_a00.png", "interior/121700001/1409_iteminfo.artsitem", "dress/225000001/0_0.png__"} {
 		p := filepath.Join(root, filepath.FromSlash(f))
 		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
 			t.Fatal(err)
