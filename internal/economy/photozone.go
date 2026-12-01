@@ -11,8 +11,9 @@ import (
 // Comic photozone (diary "record the changes?" YES -> NaShowComicViewPopup ->
 // NaDiaryComicView::OnOpenUI @0x1da44cc -> ReqPhotoZoneShopInfo @0x1b8a0bc).
 //   GET /v4/photozone/shop/info/<shopId>/<lang>   parser ResPhotoZoneShopInfo @0x1c1acdc
-// shopId is the second popup id; "comic_shop" -> view type 1 (ConvertIdToViewType
-// @0x1da43b4). The client renders the comic itself (SaveComicLayerToPNG), uploads
+// shopId is the second popup id; "comic_shop" -> view type 1, "comic_post" -> view type 0 (ConvertIdToViewType
+// @0x1da43b4): the Diary composer's avatar-photo button (New Entry) asks comic_post, and a 404 there showed "An
+// unexpected error has occurred" (Omatsuri #issues, naot-server). Both get the same frame list. The client renders the comic itself (SaveComicLayerToPNG), uploads
 // it through OBS (existing /lineplay/d/upload.nhn) and posts via the normal diary
 // write route (UploadToDiary @0x1e96a08, type 0), so nothing else is served.
 // Frames are the 99 original dirs under files/cache/photozone/frame/<dir>/
@@ -73,7 +74,7 @@ func HandlePhotoZoneShopInfo(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	shopID, lang, ok := strings.Cut(strings.TrimPrefix(r.URL.Path, "/v4/photozone/shop/info/"), "/")
-	if !ok || shopID != "comic_shop" || lang == "" || strings.Contains(lang, "/") {
+	if !ok || shopID != "comic_shop" && shopID != "comic_post" || lang == "" || strings.Contains(lang, "/") {
 		httpx.ServeNotFound(w)
 		return
 	}

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"cherry/internal/economy"
@@ -71,6 +72,10 @@ func TestPhotoZoneShopInfo(t *testing.T) {
 		if get(p).Code != 404 {
 			t.Errorf("%s should 404", p)
 		}
+	}
+	// The Diary composer's avatar-photo button asks comic_post (view type 0): the same frame list.
+	if rec := get("/v4/photozone/shop/info/comic_post/zh"); rec.Code != 200 || !strings.Contains(rec.Body.String(), `"frameList"`) {
+		t.Fatalf("comic_post = %d %s", rec.Code, rec.Body.String())
 	}
 }
 
