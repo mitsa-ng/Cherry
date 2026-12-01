@@ -128,7 +128,9 @@ func removeAccount(acc *store.Account, purge bool) error {
 	store.AccountsMu.Lock()
 	defer store.AccountsMu.Unlock()
 
-	if len(store.AccountTokenHashesLocked(acc)) == 0 {
+	// A guest the purge removes can hold no token (signed out, or its tokens aged out) and still be in the store;
+	// DeleteAccountLocked tells a gone account apart there.
+	if !purge && len(store.AccountTokenHashesLocked(acc)) == 0 {
 		return fmt.Errorf("account already gone")
 	}
 	if config.IdentityMode() && acc.Aid == "0" && !purge {

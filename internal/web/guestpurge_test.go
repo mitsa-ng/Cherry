@@ -16,6 +16,10 @@ func TestPurgeGuestsRemovesEverythingOfGuestsOnly(t *testing.T) {
 	empty := &store.Account{AccessToken: "etok", SessionKey: "sk3", Aid: "0", Identity: "guest-bbbb"}
 	player := &store.Account{AccessToken: "ptok", SessionKey: "sk2", Aid: "9602", Name: "Player", Identity: "discord:1"}
 	installSocialTestAccounts(t, map[string]*store.Account{"gtok": guest, "etok": empty, "ptok": player})
+	// The empty guest has no token left (signed out, or its tokens aged out); it is still a guest to remove.
+	store.AccountsMu.Lock()
+	store.RemoveAliasLocked("etok")
+	store.AccountsMu.Unlock()
 	store.ResetSocial()
 	t.Cleanup(store.ResetSocial)
 	store.SocialMu.Lock()
