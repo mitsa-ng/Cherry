@@ -1,0 +1,45 @@
+name: naot-deploy
+
+# naot-server: every push that passes the checks replaces the binary on the rolling release naot-deploy. The Naot Play
+# server polls release.txt (commit and sha256) and installs it, rolling back when the new binary does not come up healthy.
+on:
+  push:
+    branches: [naot-server]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: naot-deploy
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: gofmt
+        run: test -z "$(gofmt -l cmd internal data)"
+      - name: vet
+        run: go vet ./...
+      - name: test
+        run: go test -race -count=1 -timeout 550s ./...
+      - name: build linux/amd64
+        run: |
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -o cherry-linux-amd64 ./cmd/cherry
+          echo "$GITHUB_SHA $(sha256sum cherry-linux-amd64 | cut -d' ' -f1)" > release.txt
+          cat release.txt
+      - name: publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view naot-deploy >/dev/null 2>&1 ||
+            gh release create naot-deploy --prerelease --title "naot-deploy" --notes "Rolling build of naot-server for the Naot Play server." --target "$GITHUB_SHA"
+          # The binary first, release.txt last: a server that reads the new release.txt finds the binary it names.
+          gh release upload naot-deploy cherry-linux-amd64 --clobber
+          gh release upload naot-deploy release.txt --clobber

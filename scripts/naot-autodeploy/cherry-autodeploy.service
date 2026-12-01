@@ -1,0 +1,6 @@
+[Unit]
+Description=Cherry auto-deploy from the GitHub release naot-deploy (rolls back when unhealthy)
+After=network-online.target
+[Service]
+Type=oneshot
+ExecStart=/opt/cherry/cherry-autodeploy.sh
