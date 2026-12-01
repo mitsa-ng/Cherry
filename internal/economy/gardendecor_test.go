@@ -58,8 +58,8 @@ func TestGardensNPCLayoutAndNudges(t *testing.T) {
 	if m := byKind("2009101706"); m["workshop"].X != 30 || m["workshop"].Y != 42 {
 		t.Fatalf("2009101706 nudge = %+v", m["workshop"])
 	}
-	if m := byKind("2107061752"); m["bench"].X != 42 || m["bench"].Y != 46 || m["house"].X != 41 || m["house"].Y != 36 {
-		t.Fatalf("2107061752 nudges = bench %+v house %+v", m["bench"], m["house"])
+	if m := byKind("2107061752"); m["bench"].X != 42 || m["bench"].Y != 48 || m["house"].X != 25 || m["house"].Y != 30 {
+		t.Fatalf("2107061752 = bench %+v house %+v, want the original layout", m["bench"], m["house"])
 	}
 	if m := byKind("2206280841"); m["workshop"].X != 30 || m["workshop"].Y != 41 {
 		t.Fatalf("2206280841 nudge = %+v", m["workshop"])
