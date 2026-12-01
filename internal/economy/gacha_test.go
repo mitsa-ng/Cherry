@@ -440,6 +440,10 @@ func TestGachaSinglePullFurnitureAndLedger(t *testing.T) {
 	if last.Cd != "RUGO00002" || last.Seq != store.FirstRoomSeq+2 || acc.NextRoomSeq != store.FirstRoomSeq+3 {
 		t.Errorf("room grant = %+v next %d", last, acc.NextRoomSeq)
 	}
+	// The pulled item recycles for at most what the pull cost (100), not its shop price.
+	if got, _ := RoomItemPrice(last); got > 100 {
+		t.Errorf("a 100-Gem pull recycles for %d", got)
+	}
 	lines := gachaLedger(t, dir)
 	if len(lines) != 1 || lines[0].Currency != "gems" || lines[0].Delta != -100 || lines[0].Balance != 400 || lines[0].Reason != "gacha:1001:RUGO00002" {
 		t.Errorf("ledger = %+v", lines)

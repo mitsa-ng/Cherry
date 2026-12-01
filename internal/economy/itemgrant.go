@@ -134,7 +134,7 @@ func grantNewItemLocked(acc *store.Account, code string, gift bool) (bool, error
 			acc.PaidPrices = withPaid(acc.PaidPrices, map[string]int64{code: giftPaid})
 		}
 	case kindInterior:
-		grantRoomItemsLocked(acc, []string{code})
+		grantRoomItemsLocked(acc, []string{code}, 0)
 		if gift { // the one item just granted is the last row; the slice is cloned, so the old one is untouched
 			items := slices.Clone(acc.RoomItems)
 			items[len(items)-1].Paid = giftPaid
@@ -149,7 +149,7 @@ func grantNewItemLocked(acc *store.Account, code string, gift bool) (bool, error
 	case kindPet:
 		acc.Pets = append(slices.Clone(acc.Pets), room.NewPetLocked(acc, code))
 		if item, paired := MiniPetItem(code); paired && !ownedRoomItemSet(acc)[item] {
-			grantRoomItemsLocked(acc, []string{item})
+			grantRoomItemsLocked(acc, []string{item}, 0)
 			items := slices.Clone(acc.RoomItems)
 			items[len(items)-1].Paid = giftPaid
 			acc.RoomItems = items

@@ -636,7 +636,7 @@ func (o gachaOutcome) rewardLog(aid string, seq, gachaID int64, lang string) gac
 
 // grantRoomItemsLocked adds one owned room item per code with the next free seq (the interior
 // branch of handleShopBuy uses the same rule).
-func grantRoomItemsLocked(acc *store.Account, codes []string) {
+func grantRoomItemsLocked(acc *store.Account, codes []string, paid int64) {
 	if len(codes) == 0 {
 		return
 	}
@@ -646,7 +646,7 @@ func grantRoomItemsLocked(acc *store.Account, codes []string) {
 		seq = max(seq, it.Seq+1)
 	}
 	for _, code := range codes {
-		items = append(items, store.RoomItem{Seq: seq, Cd: code})
+		items = append(items, store.RoomItem{Seq: seq, Cd: code, Paid: paid})
 		seq++
 	}
 	acc.RoomItems, acc.NextRoomSeq = items, seq
@@ -1008,10 +1008,18 @@ func handleGachaPurchase(bundle bool) http.HandlerFunc {
 			shopError(w, r, raw, errTooMany, "balance limit")
 			return
 		}
+		// A pulled item's sell-back is capped at what one pull cost (soldPrice reads the paid price), so pulling and
+		// recycling cannot mint Gems: a 100-Gem pull of a 200-Gem hair recycled for 200 (naot-server, found in a test).
+		perPull := max(cost/int64(max(draws, 1)), 1)
 		if len(clothing) > 0 {
 			acc.InventoryCodes = store.AppendUniqueItemCodes(store.AccountInventoryCodes(acc), clothing)
+			paid := map[string]int64{}
+			for _, c := range clothing {
+				paid[c] = perPull
+			}
+			acc.PaidPrices = withPaid(acc.PaidPrices, paid)
 		}
-		grantRoomItemsLocked(acc, furniture)
+		grantRoomItemsLocked(acc, furniture, perPull)
 		if err := store.SaveLocked(lines, acc); err != nil {
 			*acc = previous
 			httpx.WriteJSON(w, http.StatusInternalServerError, httpx.SaveFailedBody)
