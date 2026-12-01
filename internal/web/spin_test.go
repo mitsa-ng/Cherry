@@ -6,6 +6,10 @@ import (
 	"image/png"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path"
+	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 	"testing"
@@ -303,25 +307,56 @@ func TestSpinPlayRefusesWithoutChange(t *testing.T) {
 	}
 }
 
-// TestSpinMenuRowsAndPictures: the two spin rows come after the Dye Shop rows, with their Cherry-made labels and existing
-// icons. Lounge Chat, the Dye Base Shop, Circle, Treasure World and Chat were appended after them, in that order (the last five rows).
+// TestSpinMenuRowsAndPictures: the spin, Lounge Chat, Dye Base Shop, Circle, Treasure World and Chat rows are listed with their
+// Cherry-made labels and pictures, and the two spin pictures are served.
 func TestSpinMenuRowsAndPictures(t *testing.T) {
-	rows := homeIconRows()
-	n := len(rows) - 3 // the last row is Chat, the one before it Treasure World, then Circle
-	if n < 4 || rows[n-4].LinkType != "goSomewhere(luckyspin)" || rows[n-4].Name != "Lucky Spin" ||
-		rows[n-3].LinkType != "goSomewhere(jackpotspin)" || rows[n-3].Name != "Jackpot Spin" ||
-		rows[n-2].LinkType != "goSomewhere(loungeChat)" || rows[n-1].LinkType != "goSomewhere(colorantBaseShop)" ||
-		rows[n].LinkType != "goSomewhere(circle)" || rows[n].Image == "" ||
-		rows[n+1].LinkType != "goSomewhere(treasureWorld)" || rows[n+1].Name != "Treasure World" || rows[n+1].Image == "" ||
-		rows[n+2].LinkType != "goSomewhere(avatarChat)" || rows[n+2].Name != "Chat" || rows[n+2].Image == "" {
-		t.Fatalf("the tail rows are %v, want Lucky Spin, Jackpot Spin, Lounge Chat, Dye Base Shop, Circle, Treasure World, Chat", rows[n-4:])
-	}
-	for _, row := range rows[n-4 : n-2] {
-		if row.Image == "" {
-			t.Fatalf("%s has no picture", row.LinkType)
+	want := map[string]string{"goSomewhere(luckyspin)": "Lucky Spin", "goSomewhere(jackpotspin)": "Jackpot Spin",
+		"goSomewhere(loungeChat)": "", "goSomewhere(colorantBaseShop)": "", "goSomewhere(circle)": "",
+		"goSomewhere(treasureWorld)": "Treasure World", "goSomewhere(avatarChat)": "Chat"}
+	seen := 0
+	for _, row := range homeIconRows() {
+		name, ok := want[row.LinkType]
+		if !ok {
+			continue
 		}
-		if rec := serve(t, http.MethodGet, "/"+row.Image); rec.Code != http.StatusOK {
-			t.Fatalf("GET /%s: %d", row.Image, rec.Code)
+		seen++
+		if row.Image == "" || name != "" && row.Name != name {
+			t.Fatalf("%s = %+v, want the label %q and a picture", row.LinkType, row, name)
+		}
+		if row.LinkType == "goSomewhere(luckyspin)" || row.LinkType == "goSomewhere(jackpotspin)" {
+			if rec := serve(t, http.MethodGet, "/"+row.Image); rec.Code != http.StatusOK {
+				t.Fatalf("GET /%s: %d", row.Image, rec.Code)
+			}
+		}
+	}
+	if seen != len(want) {
+		t.Fatalf("found %d of the %d rows", seen, len(want))
+	}
+}
+
+// TestHomeMenuGroupedByColour: rows whose icons share a badge colour (scripts/render-menu-icons.py) are adjacent, so each
+// colour forms one run of the menu.
+func TestHomeMenuGroupedByColour(t *testing.T) {
+	src, err := os.ReadFile(filepath.Join("..", "..", "scripts", "render-menu-icons.py"))
+	if err != nil {
+		t.Skipf("icon script: %v", err)
+	}
+	colour := map[string]string{}
+	for _, m := range regexp.MustCompile(`"([\w-]+)": \("[\w-]+", "(#[0-9A-Fa-f]{6})"\)`).FindAllStringSubmatch(string(src), -1) {
+		colour[m[1]] = m[2]
+	}
+	runs := map[string]int{}
+	prev := ""
+	for _, row := range homeIconRows() {
+		c := colour[strings.TrimSuffix(path.Base(row.Image), ".png")]
+		if c != prev {
+			runs[c]++
+			prev = c
+		}
+	}
+	for c, n := range runs {
+		if n > 1 {
+			t.Fatalf("icon colour %q appears in %d separate runs of the menu", c, n)
 		}
 	}
 }

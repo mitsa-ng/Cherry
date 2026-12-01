@@ -1001,14 +1001,15 @@ func TestIsBasicFaceItemCode(t *testing.T) {
 
 func TestHomeListExt(t *testing.T) {
 	rows := homeIconRows()
-	wantFirst := []homeIconRow{
-		{"Closet", "goSomewhere(closet)", "cherry/menu/shirt.png"},
+	if rows[0] != (homeIconRow{"Closet", "goSomewhere(closet)", "cherry/menu/shirt.png"}) {
+		t.Fatalf("table row 0 = %+v, want Closet", rows[0])
+	}
+	for _, want := range []homeIconRow{
 		{"Friends", "goSomewhere(myfriends)", "cherry/menu/users.png"},
 		{"Diary", "goSomewhere(diary)", "cherry/menu/notebook.png"},
-	}
-	for i, want := range wantFirst {
-		if rows[i] != want {
-			t.Fatalf("table row %d = %+v, want %+v", i, rows[i], want)
+	} {
+		if row, ok := homeRowOf(want.LinkType); !ok || row != want {
+			t.Fatalf("row %s = %+v, want %+v", want.LinkType, row, want)
 		}
 	}
 	rec := serve(t, http.MethodGet, "/v4/home/list/ext/10.1.0.0/Android")
