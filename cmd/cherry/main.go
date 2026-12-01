@@ -352,25 +352,29 @@ func main() {
 	}
 }
 
-// restartNotice is the in-game banner a restart sends (Cherry-made text, owner 2026-11-28: players wait in the game, which
-// reconnects by itself; at most lpn.BannerMaxRunes so no phone cuts it); restartNoticeLead is how long the players online
-// keep their connections after it, so the banner shows before the drop.
+// restartPopup is what every stop and restart shows the players online (naot-server, user 2026-12-02: players are logged
+// out before the server goes down, instead of the upstream banner that keeps them in the game): the client's blocking
+// maintenance popup (lpn.BroadcastMaintPopup, title "Maintenance in progress.", only a Close App button), so no one plays
+// on against a server that is going away. Their sign-in is kept: reopening the game after the restart signs them back in.
+// restartPopupWindow is the maintenance window the push names; restartNoticeLead is how long the connections stay open
+// after it, so the popup shows before the drop.
 const (
-	restartNotice     = "Server restart! Stay in the game."
-	restartNoticeLead = 5 * time.Second
+	restartPopup       = "The server is updating. Please reopen the game in a minute.\n伺服器更新中，請稍後重新開啟遊戲。"
+	restartPopupWindow = 10 * time.Minute
+	restartNoticeLead  = 5 * time.Second
 )
 
-// announceRestart sends every live session the restart banner (lpn.BroadcastBanner, the staff Broadcast page's banner)
-// and waits restartNoticeLead while the game still runs. With no one online it does not wait. The send runs on its own:
-// it writes the sessions one after another and a stalled peer holds a write for up to 5 s (squareWriteTTL), which must
-// not stretch the shutdown towards systemd's stop timeout (30 s on the host); live peers get it within milliseconds.
+// announceRestart sends every live session the maintenance popup and waits restartNoticeLead. With no one online it does
+// not wait. The send runs on its own: a stalled peer holds a write for up to 5 s (squareWriteTTL), which must not stretch
+// the shutdown towards systemd's stop timeout; live peers get it within milliseconds. Accounts on the maintenance
+// whitelist get no popup (BroadcastMaintPopup) and are only disconnected when the server stops.
 func announceRestart(logger *log.Logger) {
 	n := lpn.SessionCount()
 	if n == 0 {
 		return
 	}
-	go lpn.BroadcastBanner(restartNotice)
-	logger.Printf("cherry: restart banner going to %d sessions; shutting down in %s", n, restartNoticeLead)
+	go lpn.BroadcastMaintPopup(restartPopup, restartPopupWindow)
+	logger.Printf("cherry: maintenance popup going to %d sessions; shutting down in %s", n, restartNoticeLead)
 	time.Sleep(restartNoticeLead)
 }
 
