@@ -7,6 +7,7 @@ import (
 	"image/png"
 	"log"
 	"net/http"
+	"os"
 	"slices"
 	"strconv"
 	"strings"
@@ -63,9 +64,10 @@ func itemAvailable(code string) bool {
 
 // artVerifiable reports whether the startup checks can ask about item art. Without the asset store (cloudflare.json
 // absent) no item has art, so the checks that refuse a row without art are skipped there, logged once: Cherry still
-// starts.
+// starts. CHERRY_TEST_SKIP_ART (naot-server only) skips them on a partial bucket too: the checks refuse to start without every
+// art file the operator data names.
 func artVerifiable() bool {
-	if assets.Archive != nil {
+	if assets.Archive != nil && os.Getenv("CHERRY_TEST_SKIP_ART") == "" {
 		return true
 	}
 	artUnverifiedLogged.Do(func() { log.Printf("cherry: no asset store (cloudflare.json): item art is not checked at startup") })
