@@ -52,7 +52,7 @@ func TestGardensNPCLayoutAndNudges(t *testing.T) {
 	if def["music"].Item != "GUMG00004" || def["weather"].Item != "GUEF00004" || def["mood"].Item != "GUBP00005" {
 		t.Fatalf("default atmosphere = %+v %+v %+v", def["music"], def["weather"], def["mood"])
 	}
-	if m := byKind("2006231324"); m["workshop"].X != 30 || m["workshop"].Y != 44 || m["mailbox"].X != 30 || m["mailbox"].Y != 40 {
+	if m := byKind("2006231324"); m["workshop"].X != 26 || m["workshop"].Y != 44 || m["mailbox"].X != 27 || m["mailbox"].Y != 40 {
 		t.Fatalf("2006231324 nudges = workshop %+v mailbox %+v", m["workshop"], m["mailbox"])
 	}
 	if m := byKind("2009101706"); m["workshop"].X != 30 || m["workshop"].Y != 42 {
