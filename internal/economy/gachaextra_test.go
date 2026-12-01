@@ -3,6 +3,7 @@ package economy
 import (
 	"encoding/json"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -125,5 +126,47 @@ func TestExtraGachaChecks(t *testing.T) {
 		if err := checkGacha(&g); err == nil {
 			t.Errorf("accepted %s", bad)
 		}
+	}
+}
+
+// The odds line and a pull's item name follow the request's language.
+func TestGachaLanguage(t *testing.T) {
+	gachaFixture(t)
+	extraGachaConfig(t, blackKitty)
+	gachaAccount(t, 1000, nil)
+	req := func(method, target, body string) *httptest.ResponseRecorder {
+		r := httptest.NewRequest(method, target, strings.NewReader(body))
+		r.Header.Set("Cookie", `AV_AUTH="gtok"`)
+		r.Header.Set("Accept-Language", "zh-Hant")
+		mux := http.NewServeMux()
+		registerShopRoutes(mux)
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, r)
+		return rec
+	}
+	var list struct {
+		Result gachaListReply `json:"result"`
+	}
+	_ = json.Unmarshal(req(http.MethodGet, "/v4/shop/gachaList2/top/all", "").Body.Bytes(), &list)
+	if len(list.Result.Items) != 2 || list.Result.Items[1].GachaDesc != "70% 一般 / 30% 稀有" {
+		t.Errorf("zh-Hant odds line = %+v", list.Result.Items)
+	}
+	var det struct {
+		Result gachaDetailReply `json:"result"`
+	}
+	_ = json.Unmarshal(req(http.MethodGet, "/v4/shop/gacha/detail/target/1002", "").Body.Bytes(), &det)
+	if len(det.Result.Items) != 1 || det.Result.Items[0].GachaDesc != "70% 一般 / 30% 稀有" {
+		t.Errorf("zh-Hant detail odds line = %+v", det.Result.Items)
+	}
+	gachaScript(t, 50, 0)
+	var pull struct {
+		Result gachaSingleReply `json:"result"`
+	}
+	_ = json.Unmarshal(req(http.MethodPost, "/v4/purchase/gacha/coin", gachaBody("1002", "300")).Body.Bytes(), &pull)
+	if pull.Result.ItemCode != "CUTO00001" || pull.Result.ItemName != "上衣 00001" {
+		t.Errorf("zh-Hant pull = %+v", pull.Result)
+	}
+	if got := gachaRateDesc("", 10); got != "90% normal / 10% RARE" {
+		t.Errorf("English odds line = %q", got)
 	}
 }

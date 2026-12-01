@@ -623,10 +623,10 @@ func (o gachaOutcome) specialEffects() string {
 	return ""
 }
 
-func (o gachaOutcome) rewardLog(aid string, seq, gachaID int64) gachaRewardLog {
+func (o gachaOutcome) rewardLog(aid string, seq, gachaID int64, lang string) gachaRewardLog {
 	return gachaRewardLog{RewardLogSeq: strconv.FormatInt(seq, 10), AvatarID: aid, GachaID: int(gachaID),
 		ItemCode: o.entry.code, RewardedCoin: strconv.FormatInt(o.refund, 10), Rewarded: true,
-		ItemName: ItemName(o.entry.code), Grade: o.grade(), SpecialEffects: o.specialEffects()}
+		ItemName: itemNameIn(o.entry.code, lang), Grade: o.grade(), SpecialEffects: o.specialEffects()}
 }
 
 // grantRoomItemsLocked adds one owned room item per code with the next free seq (the interior
@@ -655,18 +655,40 @@ func gachaListEmpty() gachaListReply {
 		Items: []gachaRow{}, BannerList: []any{}}
 }
 
-// gachaRowsFor are the rows of every gacha with a non-empty pool, in list order.
+// gachaRowsFor are the rows of every gacha with a non-empty pool, in list order, with the odds line in the request's
+// language.
 func gachaRowsFor(r *http.Request) []gachaRow {
 	off := gachaOfferFor(r)
+	lang := httpx.ClientLang(r.Header.Get("Accept-Language"))
 	var rows []gachaRow
 	for i, d := range gachaDefs() {
 		p := d.poolFor(r)
 		if i > 0 && len(p.normal)+len(p.rare) == 0 {
 			continue // an extra gacha whose items the archive lacks: not listed
 		}
-		rows = append(rows, gachaRowOf(d, p, off))
+		row := gachaRowOf(d, p, off)
+		row.GachaDesc = gachaRateDesc(lang, d.RarePercent)
+		rows = append(rows, row)
 	}
 	return rows
+}
+
+// gachaRateFormats are the gacha row's odds line by game language (httpx.ClientLang keys; "" English).
+var gachaRateFormats = map[string]string{
+	"":        "%d%% normal / %d%% RARE",
+	"zh-Hant": "%d%% 一般 / %d%% 稀有",
+	"ja":      "%d%% ノーマル / %d%% レア",
+	"ko":      "%d%% 일반 / %d%% 레어",
+	"th":      "%d%% ธรรมดา / %d%% แรร์",
+}
+
+// gachaRateDesc is the odds line in lang for rare percent RARE odds.
+func gachaRateDesc(lang string, rare int) string {
+	f, ok := gachaRateFormats[lang]
+	if !ok {
+		f = gachaRateFormats[""]
+	}
+	return fmt.Sprintf(f, 100-rare, rare)
 }
 
 // handleGachaList serves top/all (the gacha rows) and new/all (no rows).
@@ -783,7 +805,9 @@ func handleGachaDetail(w http.ResponseWriter, r *http.Request) {
 	if d, ok := gachaDefByID(id); err == nil && ok {
 		p := d.poolFor(r)
 		rep.TotalCount = "1"
-		rep.Items = []gachaDetailItem{{gachaRow: gachaRowOf(d, p, gachaOfferFor(r)), Collection: gachaCollectionOf(d, p),
+		row := gachaRowOf(d, p, gachaOfferFor(r))
+		row.GachaDesc = gachaRateDesc(httpx.ClientLang(r.Header.Get("Accept-Language")), d.RarePercent)
+		rep.Items = []gachaDetailItem{{gachaRow: row, Collection: gachaCollectionOf(d, p),
 			NewUpgradeItems: []any{}, SimilarGachas: []any{}}}
 	}
 	httpx.WriteObj(w, gachaResult[gachaDetailReply]{rep})
@@ -957,7 +981,7 @@ func handleGachaPurchase(bundle bool) http.HandlerFunc {
 
 		logs := make([]gachaRewardLog, len(outcomes))
 		for i, o := range outcomes {
-			logs[i] = o.rewardLog(acc.Aid, gachaRewardSeq.Add(1), g.ID)
+			logs[i] = o.rewardLog(acc.Aid, gachaRewardSeq.Add(1), g.ID, httpx.ClientLang(r.Header.Get("Accept-Language")))
 		}
 		if bundle {
 			httpx.WriteObj(w, gachaResult[gachaBundleReply]{gachaBundleReply{Balance: acc.Gems,
