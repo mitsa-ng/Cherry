@@ -27,6 +27,7 @@ import (
 	"cherry/internal/config"
 	"cherry/internal/economy"
 	"cherry/internal/httpx"
+	"cherry/internal/i18n"
 	"cherry/internal/itemcode"
 	"cherry/internal/lpn"
 	"cherry/internal/opdata"
@@ -851,6 +852,7 @@ func handleCreateSession(w http.ResponseWriter, r *http.Request) {
 	}
 	store.AccountsMu.Lock()
 	store.RecordPlayerIPLocked(acc, r.RemoteAddr)
+	i18n.SetAccountLang(acc.Aid, clientLang(r.Header.Get("Accept-Language")))
 	token, err := store.MintAliasLocked(acc)
 	store.AccountsMu.Unlock()
 	if err != nil {
@@ -874,6 +876,7 @@ func handleCheckSession(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	store.RecordPlayerIPLocked(acc, r.RemoteAddr)
+	i18n.SetAccountLang(acc.Aid, clientLang(r.Header.Get("Accept-Language")))
 	token, err := store.MintAliasLocked(acc)
 	store.AccountsMu.Unlock()
 	if err != nil {
