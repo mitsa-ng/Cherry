@@ -68,6 +68,8 @@ type PetItem struct {
 	Memo string `json:"memo,omitempty"`
 	Rep  bool   `json:"rep,omitempty"`  // follows the owner (Garden, My Room)
 	Room string `json:"room,omitempty"` // "LEVEL_n" when arranged on that My Room floor
+	// Hearts is the pet's lifetime received hearts (economy.PetHeartSend; served as receiveHeart).
+	Hearts int64 `json:"hearts,omitempty"`
 }
 
 // GiftPaid is the paid marker of an item the player did not pay for: a Gift Shop gift, and in identity mode the creation

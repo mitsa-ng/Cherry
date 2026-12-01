@@ -228,3 +228,37 @@ func TestGatewayTLUPHeartEventAcked(t *testing.T) {
 		t.Fatalf("heart-sent push lacks an empty client_source: %x", command)
 	}
 }
+
+// TestPetHeartReply: a pet heart (ServiceId 102, Eventid 13, target_pet + client_source, as
+// NaQuestManager::ReqSendHeartPet writes it) counts and is answered with quest action 117 carrying every param
+// HandleQuestCommand needs; a refused one (cooldown) gets no reply.
+func TestPetHeartReply(t *testing.T) {
+	testutil.InstallAccounts(t, withLoginAccounts(nil, 9731))
+	testutil.SetLab(t, "9731", false)
+	store.AccountsMu.Lock()
+	store.AccountByAidLocked("9731").Pets = []store.PetItem{{ID: 973101, Cd: "PUDG00001", Name: "P"}}
+	store.AccountsMu.Unlock()
+	strParam := func(name, v string) []byte { return pbLen(pbLen(nil, 1, []byte(name)), 4, []byte(v)) }
+	req := tlupClientEvent(9731, 8, tlupEventData(102, 13, tlupParamData("target_pet", 973101), strParam("client_source", "ROOM"), tlupParamData("error_popup", 1)))
+	logger := log.New(&bytes.Buffer{}, "", 0)
+
+	got := recordTLUPPetHearts(logger, req, 9731)
+	if len(got) != 1 || got[0].heart.PetHearts != 1 || got[0].ev.pet != 973101 || got[0].ev.source != "ROOM" {
+		t.Fatalf("pet hearts = %+v", got)
+	}
+	body := tlupPetHeartSentBody(got[0])
+	for _, want := range []string{"quest_name", "HEART", "quest_total_count", "quest_count", "target_pet", "pet_heart_recv_count", "client_source", "ROOM"} {
+		if !bytes.Contains(body, []byte(want)) {
+			t.Fatalf("reply %x lacks %q", body, want)
+		}
+	}
+	if !bytes.Contains(body, pbVar(nil, 2, 117)) {
+		t.Fatalf("reply %x is not quest action 117", body)
+	}
+	if again := recordTLUPPetHearts(logger, req, 9731); len(again) != 0 && economy.HeartCooldownMinutes() > 0 {
+		t.Fatalf("a repeat within the cooldown was answered: %+v", again)
+	}
+	if none := recordTLUPPetHearts(logger, req, 0); len(none) != 0 {
+		t.Fatal("an unverified sender's pet heart counted")
+	}
+}

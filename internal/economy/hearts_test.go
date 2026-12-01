@@ -418,3 +418,37 @@ func TestHeartResetSeconds(t *testing.T) {
 		}
 	}
 }
+
+// TestPetHeartSend: a heart to a pet spends one of the sender's hearts, adds to the pet's total on its owner (found from
+// the aid*100+n id), and is gated per pet by the cooldown; the owner may heart their own pet; an unknown pet is refused.
+func TestPetHeartSend(t *testing.T) {
+	heartAccounts(t, "9851", "9852")
+	store.AccountsMu.Lock()
+	owner := store.AccountByAidLocked("9851")
+	owner.Pets = []store.PetItem{{ID: 985101, Cd: "PUDG00001", Name: "Pet1"}, {ID: 985102, Cd: "PUDG00002", Name: "Pet2"}}
+	store.AccountsMu.Unlock()
+	now := time.Date(2026, time.December, 1, 12, 0, 0, 0, time.UTC)
+
+	h, ok := PetHeartSend("9852", 985101, now)
+	if !ok || h.PetHearts != 1 || h.SentToday != 1 {
+		t.Fatalf("first pet heart = %+v ok %t", h, ok)
+	}
+	if _, ok := PetHeartSend("9852", 985101, now.Add(time.Minute)); ok && HeartCooldownMinutes() > 0 {
+		t.Fatal("a second heart to the same pet within the cooldown counted")
+	}
+	if h, ok := PetHeartSend("9851", 985101, now); !ok || h.PetHearts != 2 {
+		t.Fatalf("owner's own pet heart = %+v ok %t", h, ok)
+	}
+	if h, ok := PetHeartSend("9852", 985102, now); !ok || h.PetHearts != 1 || h.SentToday != 2 {
+		t.Fatalf("heart to the other pet = %+v ok %t", h, ok)
+	}
+	if _, ok := PetHeartSend("9852", 985199, now); ok {
+		t.Fatal("a heart to an unknown pet counted")
+	}
+	if got := heartAccount(t, "9851").Pets[0].Hearts; got != 2 {
+		t.Fatalf("pet 985101 hearts = %d, want 2", got)
+	}
+	if got := heartAccount(t, "9852").Hearts.Sent; got != 2 {
+		t.Fatalf("sender sent = %d, want 2", got)
+	}
+}

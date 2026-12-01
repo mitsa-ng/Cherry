@@ -75,6 +75,31 @@ func tlupHeartSentBody(ev tlupEvent) []byte {
 	return pbLen(nil, 1, pbLen(nil, 1, command))
 }
 
+// tlupQuestCommandPetHeartSent (0x75) answers a counted pet heart. NaQuestManager::HandleQuestCommand (0x2296824) needs
+// all of quest_name, quest_total_count, quest_count, target_pet, pet_heart_recv_count and client_source (one missing and
+// the command is ignored). It sets the HEART quest's progress (quest_name "HEART" = quest type 3), shows that progress in
+// a room (client_source "ROOM"), and sends msg 11700 (target_pet) to the screen client_source names
+// (GetPetHeartMessageID: ROOM 0x1c0000, PETPROFILE 0x80000c, PROFILE 0x20000a, PETBOOK 0x7b000c), where
+// NaPetStrokeMgr::SetPetHeartAction plays the pet's heart reaction, and msg 11701 (target_pet, pet_heart_recv_count) to
+// the pet profile and Pet Book counts. Without it a tap only cleared nothing (Omatsuri #issues "Hearting Pets").
+const tlupQuestCommandPetHeartSent = 117
+
+// tlupPetHeartSentBody is tc_questevent_push {Action #1 {Command #1 {Id 117, Param #3 ...}}}.
+func tlupPetHeartSentBody(ph tlupPetHeart) []byte {
+	command := pbVar(nil, 2, tlupQuestCommandPetHeartSent)
+	for _, p := range [][]byte{
+		tlupParamStr("quest_name", "HEART"),
+		tlupParamInt("quest_total_count", economy.HeartQuestCount()),
+		tlupParamInt("quest_count", min(ph.heart.SentToday, economy.HeartQuestCount())),
+		tlupParamInt("target_pet", int64(ph.ev.pet)),
+		tlupParamInt("pet_heart_recv_count", ph.heart.PetHearts),
+		tlupParamStr("client_source", ph.ev.source),
+	} {
+		command = pbLen(command, 3, p)
+	}
+	return pbLen(nil, 1, pbLen(nil, 1, command))
+}
+
 // tlupParamInt and tlupParamStr encode one ParamData: Name #1, Intvalue #2 or Strvalue #4.
 func tlupParamInt(name string, v int64) []byte {
 	return pbVar(pbLen(nil, 1, []byte(name)), 2, uint64(v))

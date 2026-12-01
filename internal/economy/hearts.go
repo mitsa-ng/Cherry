@@ -3,6 +3,7 @@ package economy
 import (
 	"log"
 	"slices"
+	"strconv"
 	"time"
 
 	"cherry/internal/store"
@@ -98,17 +99,23 @@ func HeartSend(sender, target string, now time.Time) (sent, questDone bool) {
 		return false, false
 	}
 	day := AttendDayKey(now)
-	rec := heartRecord(acc, day)
-	if rec.Sent >= HeartBase() {
-		if rec.Extra == 0 {
-			return false, false
-		}
-		rec.Extra--
-	}
 	prevAcc := *acc
 	var prevTgt store.Account
 	if tgt != nil {
 		prevTgt = *tgt
+	}
+	restore := func() {
+		*acc = prevAcc
+		if tgt != nil {
+			*tgt = prevTgt
+		}
+	}
+	lines, questDone, ok := spendHeartLocked(acc, target, now)
+	if !ok {
+		restore()
+		return false, false
+	}
+	if tgt != nil {
 		th := heartRecord(tgt, day)
 		th.Received++
 		th.From = append(slices.Clone(th.From), sender)
@@ -123,11 +130,31 @@ func HeartSend(sender, target string, now time.Time) (sent, questDone bool) {
 			ActorName: acc.Name,
 		})
 	}
-	restore := func() {
-		*acc = prevAcc
-		if tgt != nil {
-			*tgt = prevTgt
+	named := []*store.Account{acc}
+	if tgt != nil {
+		named = append(named, tgt)
+	}
+	if err := store.SaveLocked(lines, named...); err != nil {
+		restore()
+		log.Printf("cherry: heart save failed aid=%s to=%s err=%v", sender, target, err)
+		return false, false
+	}
+	log.Printf("cherry: heart sent aid=%s to=%s sent=%d", sender, target, acc.Hearts.Sent)
+	return true, questDone
+}
+
+// spendHeartLocked takes one heart from acc's day for the cooldown key: a daily heart, else one extra heart. It records
+// the key's cooldown and, on the day's HeartQuestCount-th heart, returns the reward's ledger lines (already applied to
+// acc) and questDone. ok is false, with acc's hearts unchanged, when no heart is left; on a failed reward the caller
+// restores acc. Caller holds AccountsMu and saves.
+func spendHeartLocked(acc *store.Account, key string, now time.Time) (lines []store.LedgerLine, questDone, ok bool) {
+	day := AttendDayKey(now)
+	rec := heartRecord(acc, day)
+	if rec.Sent >= HeartBase() {
+		if rec.Extra == 0 {
+			return nil, false, false
 		}
+		rec.Extra--
 	}
 	rec.Sent++
 	if cdSec := int64(HeartCooldown() / time.Second); cdSec > 0 {
@@ -138,34 +165,90 @@ func HeartSend(sender, target string, now time.Time) (sent, questDone bool) {
 				sentAt[k] = ts
 			}
 		}
-		sentAt[target] = nowSec
+		sentAt[key] = nowSec
 		rec.SentAt = sentAt
 	} else {
 		rec.SentAt = nil
 	}
 	acc.Hearts = &rec
 	questDone = rec.Sent == HeartQuestCount()
-	var lines []store.LedgerLine
 	if questDone && (HeartRewardGems() != 0 || HeartRewardCash() != 0) {
 		var err error
 		lines, err = store.SpendLocked(acc, store.LedgerDeltas{Gems: HeartRewardGems(), Cash: HeartRewardCash()}, "heart:"+questDate(day))
 		if err != nil {
-			restore()
-			log.Printf("cherry: heart reward failed aid=%s err=%v", sender, err)
-			return false, false
+			log.Printf("cherry: heart reward failed aid=%s err=%v", acc.Aid, err)
+			return nil, false, false
 		}
 	}
+	return lines, questDone, true
+}
+
+// PetHeart is the outcome of a counted pet heart: the sender's hearts sent today and the pet's lifetime total.
+type PetHeart struct {
+	SentToday, PetHearts int64
+	QuestDone            bool
+}
+
+// petHeartKey is the cooldown key of a pet (account aids are digits only, so it never meets one).
+func petHeartKey(petID int64) string { return "pet:" + strconv.FormatInt(petID, 10) }
+
+// PetHeartSend counts one heart from sender to the pet petID at now, like HeartSend: it spends one of the sender's
+// hearts (daily, then extra), is gated by the same per-target cooldown (keyed per pet) and counts toward the hearts
+// quest ("Send Hearts to Avatars & Pets"). The pet's owner (a pet id is the owner's aid*100+n, room.NewPetLocked; else
+// the one account holding it) gets +1 on the pet's heart total. Hearting one's own pet counts. ok is false, changing
+// nothing, for an unknown sender or pet, a block between sender and owner, the cooldown, or no heart left.
+func PetHeartSend(sender string, petID int64, now time.Time) (PetHeart, bool) {
+	store.AccountsMu.Lock()
+	defer store.AccountsMu.Unlock()
+	acc := store.AccountByAidLocked(sender)
+	key := petHeartKey(petID)
+	if acc == nil || petID <= 0 || heartOnCooldownLocked(acc, key, now) {
+		return PetHeart{}, false
+	}
+	owner, idx := petOwnerLocked(petID)
+	if owner == nil || owner != acc && store.BlockedBetweenLocked(sender, owner.Aid) {
+		return PetHeart{}, false
+	}
+	prevAcc, prevOwner := *acc, *owner
+	restore := func() { *acc, *owner = prevAcc, prevOwner }
+	lines, questDone, ok := spendHeartLocked(acc, key, now)
+	if !ok {
+		restore()
+		return PetHeart{}, false
+	}
+	pets := slices.Clone(owner.Pets)
+	pets[idx].Hearts++
+	owner.Pets = pets
 	named := []*store.Account{acc}
-	if tgt != nil {
-		named = append(named, tgt)
+	if owner != acc {
+		named = append(named, owner)
 	}
 	if err := store.SaveLocked(lines, named...); err != nil {
 		restore()
-		log.Printf("cherry: heart save failed aid=%s to=%s err=%v", sender, target, err)
-		return false, false
+		log.Printf("cherry: pet heart save failed aid=%s pet=%d err=%v", sender, petID, err)
+		return PetHeart{}, false
 	}
-	log.Printf("cherry: heart sent aid=%s to=%s sent=%d", sender, target, rec.Sent)
-	return true, questDone
+	log.Printf("cherry: pet heart sent aid=%s pet=%d owner=%s sent=%d", sender, petID, owner.Aid, acc.Hearts.Sent)
+	return PetHeart{SentToday: acc.Hearts.Sent, PetHearts: pets[idx].Hearts, QuestDone: questDone}, true
+}
+
+// petOwnerLocked finds the account holding the pet petID and its index in Pets. Caller holds AccountsMu.
+func petOwnerLocked(petID int64) (*store.Account, int) {
+	find := func(acc *store.Account) int {
+		if acc == nil {
+			return -1
+		}
+		return slices.IndexFunc(acc.Pets, func(p store.PetItem) bool { return p.ID == petID })
+	}
+	if acc := store.AccountByAidLocked(strconv.FormatInt(petID/100, 10)); find(acc) >= 0 {
+		return acc, find(acc)
+	}
+	for _, acc := range store.AllAccountsLocked() {
+		if i := find(acc); i >= 0 {
+			return acc, i
+		}
+	}
+	return nil, -1
 }
 
 // HeartsLeft returns how many hearts aid may still send today: the daily allowance left (HeartBase

@@ -192,6 +192,7 @@ func observeGatewayFrames(conn *lockedConn, addr, remote string, logger *log.Log
 			var sender uint64
 			var pets []uint64
 			var hearted []tlupEvent
+			var petHearts []tlupPetHeart
 			var questDetails []int64
 			if msgid == 0 {
 				if viewer := gatewayLoginAid(rp, sq, gardenLoginAid); viewer != 0 {
@@ -206,6 +207,7 @@ func observeGatewayFrames(conn *lockedConn, addr, remote string, logger *log.Log
 				}
 				sender, hearted = recordTLUPEvents(logger, frame[18:], gatewayLoginAid(rp, sq, gardenLoginAid))
 				pets = tlupPetStrokes(frame[18:], sender)
+				petHearts = recordTLUPPetHearts(logger, frame[18:], sender)
 				if sender != 0 {
 					questDetails = tlupQuestDetailRequests(frame[18:])
 				}
@@ -245,6 +247,13 @@ func observeGatewayFrames(conn *lockedConn, addr, remote string, logger *log.Log
 				}
 				if err := petStrokePush(conn, tlupSession, reply, logger); err != nil {
 					logger.Printf("OBS %s minipet-stroke remote=%s err=%v", addr, remote, err)
+					return
+				}
+			}
+			// A counted pet heart answers with QuestActionCommand 117 (the pet's heart reaction and count).
+			for _, ph := range petHearts {
+				if _, err := conn.Write(tlupDFrame(tlupSession, tlupQuestEventMsg, tlupPetHeartSentBody(ph))); err != nil {
+					logger.Printf("OBS %s pet-heart-sent remote=%s err=%v", addr, remote, err)
 					return
 				}
 			}
@@ -653,6 +662,46 @@ func recordTLUPEvents(logger *log.Logger, data []byte, bound uint64) (uint64, []
 		}
 	}
 	return sender, hearted
+}
+
+// tlupPetHeart is one counted pet heart and what its reply carries.
+type tlupPetHeart struct {
+	ev    tlupEvent
+	heart economy.PetHeart
+}
+
+// isPetHeart reports whether ev sends a heart to a pet: ServiceId 102, Eventid 13 with target_pet
+// (NaQuestManager::ReqSendHeartPet 0x22b7a28 writes target_pet, client_source and error_popup, no youraid).
+func (ev tlupEvent) isPetHeart() bool {
+	return ev.serviceID == 102 && ev.eventID == 13 && ev.pet != 0 && ev.pet <= (1<<63)-1
+}
+
+// recordTLUPPetHearts counts the pet hearts of a verified numbered TLUP request (sender is recordTLUPEvents' verified
+// aid; 0 gives none) and returns the counted ones. A refused one (cooldown, no heart left, unknown pet) gets no reply.
+func recordTLUPPetHearts(logger *log.Logger, data []byte, sender uint64) []tlupPetHeart {
+	if sender == 0 {
+		return nil
+	}
+	_, events, ok := tlupClientEvents(data)
+	if !ok {
+		return nil
+	}
+	var out []tlupPetHeart
+	for _, ev := range events {
+		if !ev.isPetHeart() {
+			continue
+		}
+		h, ok := economy.PetHeartSend(strconv.FormatUint(sender, 10), int64(ev.pet), economy.NowFunc())
+		if !ok {
+			logger.Printf("cherry: pet heart refused aid=%d", sender)
+			continue
+		}
+		if h.QuestDone {
+			heartQuestNotice(sender)
+		}
+		out = append(out, tlupPetHeart{ev: ev, heart: h})
+	}
+	return out
 }
 
 // gatewayLoginAid is the account a gateway connection logged in as. Room Party (agent 4) and Square
