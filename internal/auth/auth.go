@@ -76,7 +76,8 @@ type Service struct {
 
 	startMinute, startHour, exchangeMinute, infoMinute, callbackMinute *Limiter
 
-	test testSignIn // naot-server: the operator's test sign-in window (testsignin.go)
+	test  testSignIn // naot-server: the operator's test sign-in window (testsignin.go)
+	guest guestCodes // naot-server: guest sign-in codes (guest.go)
 }
 
 // attempt is one open sign-in: the client's challenge, its return address and state, and where it came from.
@@ -206,6 +207,7 @@ func (s *Service) Register(mux *http.ServeMux) {
 		mux.HandleFunc("/auth/v1/discord/start", s.headers(s.handleStart))
 		mux.HandleFunc("/auth/v1/discord/callback", s.headers(s.handleCallback))
 		mux.HandleFunc("/auth/v1/exchange", s.headers(s.handleExchange))
+		mux.HandleFunc("/auth/v1/guest/start", s.headers(s.handleGuestStart))
 	}
 }
 
@@ -418,7 +420,7 @@ func (s *Service) handleCallback(w http.ResponseWriter, r *http.Request) {
 // mayCreate reports whether identity may make its first account under auth.signup. It depends on the identity and the
 // allowlist file only; store.MintIdentityCode makes the final decision under the store lock.
 func (s *Service) mayCreate(identity string) bool {
-	if strings.HasPrefix(identity, "test-") { // only the operator's test window mints it (testsignin.go)
+	if strings.HasPrefix(identity, "test-") || store.IsGuestIdentity(identity) { // minted by the server only (testsignin.go, guest.go)
 		return true
 	}
 	switch s.signup {
@@ -460,6 +462,13 @@ func (s *Service) identify(code string) (identity, failure string) {
 	}
 	if strings.HasPrefix(code, "dev:") { // the test provider is off in discord mode
 		return "", codeDenied
+	}
+	if strings.HasPrefix(code, "guest:") {
+		id, ok := s.guestIdentity(code)
+		if !ok {
+			return "", codeDenied
+		}
+		return id, ""
 	}
 	if strings.HasPrefix(code, "test:") {
 		id, ok := s.test.take(code, s.Now())
