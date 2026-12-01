@@ -41,6 +41,8 @@ import (
 //	category          the Category section's one tile (id, name, desc); its detail page lists this gacha
 //	keyword           the one search keyword (id, name); the New link asks for id 2
 //	extra             naot-server: more gachas over a fixed item list (ExtraGacha), listed after this one
+//	hidden            naot-server: the main gacha is not listed (lists, category, keyword, Most Liked) when there are extra
+//	                  gachas; its detail, odds and pulls still answer by id
 type Gacha struct {
 	opdata.Provenance
 	ID            int64         `json:"id"`
@@ -56,6 +58,7 @@ type Gacha struct {
 	Category      gachaCategory `json:"category"`
 	Keyword       gachaKeyword  `json:"keyword"`
 	Extra         []ExtraGacha  `json:"extra,omitempty"`
+	Hidden        bool          `json:"hidden,omitempty"`
 }
 
 // ExtraGacha is one more gacha (naot-server): its own id (in the Cherry block), name, prices and odds, over a fixed list of
@@ -200,6 +203,8 @@ func checkGacha(g *Gacha) error {
 		return errors.New("collection_max must be at least 1")
 	case len(g.Kinds) == 0:
 		return errors.New("kinds must name fashion or interior")
+	case g.Hidden && len(g.Extra) == 0:
+		return errors.New("hidden needs at least one extra gacha")
 	}
 	for i, k := range g.Kinds {
 		if k != "fashion" && k != "interior" || slices.Contains(g.Kinds[:i], k) {
@@ -663,8 +668,8 @@ func gachaRowsFor(r *http.Request) []gachaRow {
 	var rows []gachaRow
 	for i, d := range gachaDefs() {
 		p := d.poolFor(r)
-		if i > 0 && len(p.normal)+len(p.rare) == 0 {
-			continue // an extra gacha whose items the archive lacks: not listed
+		if i == 0 && ActiveGacha().Hidden || i > 0 && len(p.normal)+len(p.rare) == 0 {
+			continue // a hidden main gacha, or an extra gacha whose items the archive lacks: not listed
 		}
 		row := gachaRowOf(d, p, off)
 		row.GachaDesc = gachaRateDesc(lang, d.RarePercent)
@@ -775,21 +780,56 @@ const gachaLikeMax = 10
 // gachaLikesFor is the most-liked group: the first gachaLikeMax RARE items of the pool the request sees, named for the
 // category. A pool with no RARE item gives an empty result.
 func gachaLikesFor(p gachaPool) []gachaLikeGroup {
-	if len(p.rare) == 0 {
-		return []gachaLikeGroup{}
-	}
-	g := ActiveGacha()
+	return gachaLikesOf(ActiveGacha().ID, p, nil)
+}
+
+// gachaLikesOf is gachaLikesFor over the pool p of the gacha id, then over the RARE items of more (each with its own
+// gacha id), up to gachaLikeMax.
+func gachaLikesOf(id int64, p gachaPool, more []gachaLikeItem) []gachaLikeGroup {
 	items := []gachaLikeItem{}
 	for _, e := range p.rare[:min(len(p.rare), gachaLikeMax)] {
-		items = append(items, gachaLikeItem{GachaID: g.ID, Grade: "R", ItemID: g.ID, ItemCode: e.code})
+		items = append(items, gachaLikeItem{GachaID: id, Grade: "R", ItemID: id, ItemCode: e.code})
 	}
-	return []gachaLikeGroup{{CategoryName: g.Category.Name, Items: items}}
+	items = append(items, more[:min(len(more), gachaLikeMax-len(items))]...)
+	if len(items) == 0 {
+		return []gachaLikeGroup{}
+	}
+	return []gachaLikeGroup{{CategoryName: ActiveGacha().Category.Name, Items: items}}
+}
+
+// gachaLikesListed is the most-liked group of a hidden main gacha: one RARE item from each listed extra gacha in turn.
+func gachaLikesListed(r *http.Request) []gachaLikeGroup {
+	var tiers [][]gachaLikeItem
+	for _, d := range gachaDefs()[1:] {
+		var t []gachaLikeItem
+		for _, e := range d.poolFor(r).rare {
+			t = append(t, gachaLikeItem{GachaID: d.ID, Grade: "R", ItemID: d.ID, ItemCode: e.code})
+		}
+		tiers = append(tiers, t)
+	}
+	var more []gachaLikeItem
+	for i := 0; len(more) < gachaLikeMax; i++ {
+		added := false
+		for _, t := range tiers {
+			if i < len(t) && len(more) < gachaLikeMax {
+				more, added = append(more, t[i]), true
+			}
+		}
+		if !added {
+			break
+		}
+	}
+	return gachaLikesOf(0, gachaPool{}, more)
 }
 
 // handleGachaLikes serves likes/popular/item.
 func handleGachaLikes(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
 		httpx.ServeNotFound(w)
+		return
+	}
+	if ActiveGacha().Hidden {
+		httpx.WriteObj(w, gachaResult[[]gachaLikeGroup]{gachaLikesListed(r)})
 		return
 	}
 	httpx.WriteObj(w, gachaResult[[]gachaLikeGroup]{gachaLikesFor(gachaPoolFor(r))})

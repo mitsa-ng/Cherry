@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -168,5 +169,45 @@ func TestGachaLanguage(t *testing.T) {
 	}
 	if got := gachaRateDesc("", 10); got != "90% normal / 10% RARE" {
 		t.Errorf("English odds line = %q", got)
+	}
+}
+
+// A hidden main gacha leaves the lists and Most Liked to the extra gachas, still answers its detail by id, and needs an
+// extra gacha.
+func TestHiddenMainGacha(t *testing.T) {
+	gachaFixture(t)
+	extraGachaConfig(t, blackKitty)
+	g := *ActiveGacha()
+	g.Hidden = true
+	b, _ := json.Marshal(g)
+	path := filepath.Join(t.TempDir(), "gacha.json")
+	if err := os.WriteFile(path, b, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := gachaFile.LoadFrom(path); err != nil {
+		t.Fatalf("load: %v", err)
+	}
+	gachaAccount(t, 1000, nil)
+	main := strconv.FormatInt(g.ID, 10)
+
+	rec := gachaCall(t, http.MethodGet, "/v4/shop/gachaList2/top/all", "", "gtok")
+	var list struct {
+		Result gachaListReply `json:"result"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &list); err != nil || len(list.Result.Items) != 1 || list.Result.Items[0].GachaID != 1002 {
+		t.Fatalf("top/all = %s, want only the extra gacha", rec.Body.String())
+	}
+	rec = gachaCall(t, http.MethodGet, "/v4/likes/popular/item", "", "gtok")
+	if !strings.Contains(rec.Body.String(), `"itemCode":"RUGO00002"`) || strings.Contains(rec.Body.String(), `"gachaId":`+main+`,`) {
+		t.Errorf("likes = %s, want the extra gacha's RARE item only", rec.Body.String())
+	}
+	rec = gachaCall(t, http.MethodGet, "/v4/shop/gacha/detail/target/"+main, "", "gtok")
+	if !strings.Contains(rec.Body.String(), `"totalCount":"1"`) {
+		t.Errorf("hidden main detail = %s", rec.Body.String())
+	}
+
+	g.Extra = nil
+	if err := checkGacha(&g); err == nil {
+		t.Error("checkGacha accepted hidden with no extra gacha")
 	}
 }
