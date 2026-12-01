@@ -238,6 +238,7 @@ func main() {
 		}
 	}
 
+	economy.ExtraAdminRoutes["/admin/test-signin"] = svc.HandleAdminTestSignIn
 	economy.ServeAdmin(cfg.Admin, logger)
 	logger.Printf("cherry: https listening addr=%s", cfg.HTTPS)
 

@@ -314,6 +314,9 @@ func handleAdminGuestCode(w http.ResponseWriter, r *http.Request) {
 //	curl -X POST http://127.0.0.1:8099/admin/grant -d "{\"aid\":\"1001\",\"smiles\":50,\"materials\":{\"110000\":6}}"
 func NewAdminMux() *http.ServeMux {
 	mux := http.NewServeMux()
+	for pattern, h := range ExtraAdminRoutes {
+		mux.HandleFunc(pattern, h)
+	}
 	mux.HandleFunc("/admin/grant", handleAdminGrant)
 	mux.HandleFunc("/admin/mail", handleAdminMail)
 	mux.HandleFunc("/admin/attend", handleAdminAttend)
@@ -446,6 +449,9 @@ func loopbackHostName(h string) bool {
 	ip := net.ParseIP(host)
 	return ip != nil && ip.IsLoopback()
 }
+
+// ExtraAdminRoutes are loopback admin routes other packages add before ServeAdmin (naot-server: /admin/test-signin).
+var ExtraAdminRoutes = map[string]http.HandlerFunc{}
 
 // ServeAdmin starts the staff listener on addr (config listen.admin, default 127.0.0.1:8099; config refuses any other
 // host); a busy port is logged, not fatal. adminLoopback still checks each request's remote address, and AdminHandler

@@ -75,6 +75,8 @@ type Service struct {
 	tickets  map[string]*ticket  // by ticket
 
 	startMinute, startHour, exchangeMinute, infoMinute, callbackMinute *Limiter
+
+	test testSignIn // naot-server: the operator's test sign-in window (testsignin.go)
 }
 
 // attempt is one open sign-in: the client's challenge, its return address and state, and where it came from.
@@ -300,6 +302,10 @@ func (s *Service) handleStart(w http.ResponseWriter, r *http.Request) {
 		redirect(w, "/auth/v1/discord/callback?code=dev:"+as+"&state="+serverState)
 		return
 	}
+	if code, ok := s.test.mint(ip, now); ok { // the code is a random token: no escaping needed
+		redirect(w, "/auth/v1/discord/callback?code="+code+"&state="+serverState)
+		return
+	}
 	redirect(w, AuthorizeURL(s.clientID, s.redirect, serverState, false))
 }
 
@@ -412,6 +418,9 @@ func (s *Service) handleCallback(w http.ResponseWriter, r *http.Request) {
 // mayCreate reports whether identity may make its first account under auth.signup. It depends on the identity and the
 // allowlist file only; store.MintIdentityCode makes the final decision under the store lock.
 func (s *Service) mayCreate(identity string) bool {
+	if strings.HasPrefix(identity, "test-") { // only the operator's test window mints it (testsignin.go)
+		return true
+	}
 	switch s.signup {
 	case config.SignupOpen:
 		return true
@@ -451,6 +460,13 @@ func (s *Service) identify(code string) (identity, failure string) {
 	}
 	if strings.HasPrefix(code, "dev:") { // the test provider is off in discord mode
 		return "", codeDenied
+	}
+	if strings.HasPrefix(code, "test:") {
+		id, ok := s.test.take(code, s.Now())
+		if !ok {
+			return "", codeDenied
+		}
+		return id, ""
 	}
 	id, failure := s.discordUserID(code)
 	if failure != "" {
