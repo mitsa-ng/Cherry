@@ -674,6 +674,7 @@ func miniPetOwnedBookRow(acc *store.Account, p store.PetItem, sp *room.PetSpecie
 		LinkScale:                  100,
 		Level:                      1,
 		RepresentYn:                p.Rep,
+		ReceiveHeart:               int(p.Hearts),
 		InteriorOwnYn:              true,
 		CallPayCode:                "GEM",
 		CallPrice:                  int(rules.PaidCallGems),
@@ -767,6 +768,7 @@ func miniPetSpeciesBookRow(acc *store.Account, sp room.PetSpecies, ownedItems ma
 				GiftItemID:                 giftID,
 				GiftItemCode:               giftCode,
 				Level:                      level,
+				ReceiveHeart:               int(miniPetHearts(st, owned, ownedPetRow)),
 				RepresentYn:                owned && ownedPetRow.Rep,
 				CallPrice:                  int(rules.PaidCallGems),
 				MaxPaidCallCount:           10,
@@ -1112,4 +1114,12 @@ func miniPetCollectionList(w http.ResponseWriter, r *http.Request, category stri
 		}
 	})
 	writeMiniPetResult(w, rows)
+}
+
+// miniPetHearts is a Minipet's heart total for the Pet Book: the adopted pet's, else the visits' (economy.PetHeartSend).
+func miniPetHearts(st store.MiniPetState, owned bool, p store.PetItem) int64 {
+	if owned {
+		return p.Hearts
+	}
+	return st.Hearts
 }
