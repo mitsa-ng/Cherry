@@ -1317,6 +1317,13 @@ func handleRoot(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	// naot-server: a flooring's shop preview (ex.png) that no backup holds is drawn from its tile.
+	if r.Method == http.MethodGet {
+		if id, ok := thumbs.ParseTileExPath(r.URL.Path); ok {
+			thumbs.ServeTileEx(w, id)
+			return
+		}
+	}
 	if r.Method == http.MethodGet && economy.ServeAttendanceSkin(w, r.URL.Path) {
 		return
 	}
