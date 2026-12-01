@@ -5,6 +5,7 @@ import (
 	"compress/gzip"
 	"encoding/json"
 	"io"
+	"log"
 	"maps"
 	"net/http"
 	"slices"
@@ -560,10 +561,16 @@ func HandleRoomPresetSave(w http.ResponseWriter, r *http.Request) {
 	req.DeleteItems, req.ModifiedItems = nil, nil
 	// An unchanged default wall/floor (floors 2+) comes as seq 0: keep it as the default.
 	req.AdditionItems = slices.DeleteFunc(req.AdditionItems, func(row roomSaveRow) bool { return row.Seq == 0 })
-	// The thumbnail must be a picture this account uploaded (none is the stock default).
+	// The thumbnail must be a picture this account uploaded (none is the stock default). Another account's picture is
+	// refused; a picture the server does not have (never stored, or gone) leaves the slot on the stock picture, so the
+	// layout is still saved instead of failing the whole save over its thumbnail.
 	if req.RepresentImagePath != "" && !store.MediaOwnedBy(req.RepresentImagePath, acc.Aid) {
-		httpx.WriteJSON(w, http.StatusOK, RoomSaveFalse)
-		return
+		if presetImageForeign(req.RepresentImagePath) {
+			httpx.WriteJSON(w, http.StatusOK, RoomSaveFalse)
+			return
+		}
+		log.Printf("cherry: room preset thumbnail not stored aid=%s slot=%d: saved without it", acc.Aid, n)
+		req.RepresentImagePath = ""
 	}
 	lay, ok := applyRoomSave(&shadow, req.roomSaveReq)
 	if !ok {
@@ -641,6 +648,13 @@ func HandleRoomPresetList(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	store.AccountsMu.Unlock()
+	// A thumbnail whose file is gone would draw "!" on the slot, which reads as a lost room: send none so the slot
+	// shows the stock picture (its layout still loads).
+	for i := range slots {
+		if slots[i].RepresentImagePath != "" && !presetImageStored(slots[i].RepresentImagePath) {
+			slots[i].RepresentImagePath = ""
+		}
+	}
 	body, _ := json.Marshal(map[string]any{"result": map[string]any{"availableSlotCount": roomPresetSlots, "slots": slots}})
 	httpx.WriteJSON(w, http.StatusOK, string(body))
 }
@@ -741,4 +755,27 @@ func RoomLevelValid(s string) bool {
 		}
 	}
 	return true
+}
+
+// presetImageForeign reports whether a preset thumbnail URL names a stored picture of another account.
+func presetImageForeign(raw string) bool {
+	file, ok := store.MediaRefFile(raw)
+	if !ok {
+		return false
+	}
+	_, found, err := store.MediaRowByFile(file)
+	return err != nil || found
+}
+
+// presetImageStored reports whether a preset thumbnail URL names a picture the server still has (row and file).
+func presetImageStored(raw string) bool {
+	file, ok := store.MediaRefFile(raw)
+	if !ok {
+		return false
+	}
+	f, found, err := store.MediaRowByFile(file)
+	if err != nil {
+		return true // the database could not answer: keep the path rather than hide a good picture
+	}
+	return found && store.MediaFileExists(f)
 }

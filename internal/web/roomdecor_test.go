@@ -14,6 +14,7 @@ import (
 	"strings"
 	"testing"
 
+	"cherry/internal/config"
 	"cherry/internal/room"
 	"cherry/internal/store"
 	"cherry/internal/thumbs"
@@ -469,10 +470,10 @@ func TestRoomPresetList(t *testing.T) {
 func TestRoomPresetSaveListRemove(t *testing.T) {
 	testutil.UseDatabase(t)
 	acc := decorSetup(t)
-	recordPicture(t, store.MediaRoom, acc.Aid, "u1", "5", "o1")
 	decorReq(t, "dtok", http.MethodGet, "/v4/inven/interior/items/all", "") // seeds the showcase
 	chair := seqOf(t, acc, "RUCH0011X")
 	wall := seqOf(t, acc, "RUWA000IC")
+	storePicture(t, store.MediaRoom, acc.Aid, "u1", "5", "o1")
 	img := "https://obs.line-apps.com/lineplay/r/download.nhn?oid=o1&ctime=5&userid=u1"
 	liveItems := len(decorRoomInfo(t, "/v4/room/myroom/LEVEL_1", "dtok")["item"].([]any))
 	body := fmt.Sprintf(`{"tileSize":12,"representImagePath":%q,"groundLevel":"LEVEL_1","additionItems":[{"seq":%d,"cd":"RUWA000IC"},%s]}`,
@@ -677,5 +678,60 @@ func TestRoomRemodelThirdFloorAndTileSize(t *testing.T) {
 	}
 	if ri := decorRoomInfo(t, "/v4/room/myroom/LEVEL_1", "dtok"); ri["tileSize"] != float64(12) {
 		t.Fatalf("LEVEL_1 tileSize after apply = %v, want 12", ri["tileSize"])
+	}
+}
+
+// storePicture records a picture of owner and writes its file into a temporary data folder (the preset list hides a
+// thumbnail whose file is gone).
+func storePicture(t *testing.T, kind, owner, userID, ctime, oid string) {
+	t.Helper()
+	dataDir := t.TempDir()
+	uploadConfig(t, config.Config{AuthMode: config.AuthDevFake, DataDir: dataDir, CacheDir: dataDir})
+	recordPicture(t, kind, owner, userID, ctime, oid)
+	dir, err := store.MediaDir(kind)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, store.MediaFileName(userID, ctime, oid)), []byte("png"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// A preset save whose thumbnail the server does not have keeps the layout on the stock picture instead of failing, and a
+// slot whose thumbnail file is gone is listed without it (the client drew "!" on such a slot); another account's
+// thumbnail is still refused (TestRoomPresetRefusesForeignThumbnail).
+func TestRoomPresetMissingThumbnail(t *testing.T) {
+	testutil.UseDatabase(t)
+	acc := decorSetup(t)
+	storePicture(t, store.MediaRoom, acc.Aid, acc.Aid, "7", "kept")
+	missing := "lineplay/r/download.nhn?oid=gone&ctime=8&userid=" + acc.Aid
+	body := `{"tileSize":12,"representImagePath":%q,"groundLevel":"LEVEL_1","additionItems":[]}`
+	if rec := decorReq(t, "dtok", http.MethodPost, "/v4/room/preset/save/2", fmt.Sprintf(body, missing)); rec.Body.String() != `{"result":true}` {
+		t.Fatalf("save with an unstored thumbnail = %d %s, want the layout saved", rec.Code, rec.Body.String())
+	}
+	kept := "lineplay/r/download.nhn?oid=kept&ctime=7&userid=" + acc.Aid
+	if rec := decorReq(t, "dtok", http.MethodPost, "/v4/room/preset/save/3", fmt.Sprintf(body, kept)); rec.Body.String() != `{"result":true}` {
+		t.Fatalf("save = %s", rec.Body.String())
+	}
+	store.AccountsMu.Lock()
+	img2, img3 := acc.Presets["2"].Image, acc.Presets["3"].Image
+	store.AccountsMu.Unlock()
+	if img2 != "" || img3 != kept {
+		t.Fatalf("stored thumbnails = %q, %q", img2, img3)
+	}
+	// The kept picture's file disappears: the slot is listed on the stock picture and still loads.
+	dir, _ := store.MediaDir(store.MediaRoom)
+	if err := os.Remove(filepath.Join(dir, store.MediaFileName(acc.Aid, "7", "kept"))); err != nil {
+		t.Fatal(err)
+	}
+	rec := decorReq(t, "dtok", http.MethodGet, "/v4/room/preset/list", "")
+	if !strings.Contains(rec.Body.String(), `{"presetSeq":3,"representImagePath":"","tileSize":12,"openable":true}`) {
+		t.Fatalf("list = %s, want slot 3 without its gone thumbnail", rec.Body.String())
+	}
+	if rec := decorReq(t, "dtok", http.MethodGet, "/v4/room/preset/find/3", ""); !strings.Contains(rec.Body.String(), `"tileSize":12`) {
+		t.Fatalf("find = %s", rec.Body.String())
 	}
 }

@@ -382,6 +382,17 @@ func AccountMediaLocked(owner string) ([]MediaFile, error) {
 	return out, err
 }
 
+// MediaFileExists reports whether the file of a stored picture is on disk. Only a definite "not there" is false: a
+// folder or stat error answers true, so a picture is never hidden over a transient failure.
+func MediaFileExists(f MediaFile) bool {
+	dir, err := MediaDir(f.Kind)
+	if err != nil || !mediaFileOK(f.File) {
+		return true
+	}
+	_, err = os.Stat(filepath.Join(dir, f.File))
+	return !errors.Is(err, os.ErrNotExist)
+}
+
 // RemoveMediaFiles deletes the files of rows that a committed save removed. A failed delete is logged: the row is gone, so the
 // file is an orphan that the folder's disk safety net still counts.
 func RemoveMediaFiles(files []MediaFile) {
