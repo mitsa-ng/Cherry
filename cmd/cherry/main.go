@@ -5,6 +5,7 @@ import (
 	"crypto/tls"
 	"errors"
 	"flag"
+	"io"
 	"log"
 	"net"
 	"net/http"
@@ -69,6 +70,19 @@ func main() {
 		logger.Fatalf("cherry: %v", err)
 	}
 	activate(cfg)
+	// log.dir: start-up and shutdown lines go to stdout (the journal) and the file, so a failed start or a stop is visible
+	// in `journalctl -u cherry`; everything in between goes to the file only (logfile.go). setLog switches both loggers.
+	setLog := func(io.Writer) {}
+	var logFile, lifecycle io.Writer
+	if cfg.LogDir != "" {
+		if lf, err := newHourlyLog(cfg.LogDir, cfg.LogKeepDays, cfg.LogMaxBytes); err != nil {
+			logger.Printf("cherry: log.dir %s: %v (logging to stdout)", cfg.LogDir, err)
+		} else {
+			logFile, lifecycle = lf, io.MultiWriter(os.Stdout, lf)
+			setLog = func(w io.Writer) { logger.SetOutput(w); log.SetOutput(w) }
+			setLog(lifecycle)
+		}
+	}
 	dns := cfg.DNS
 	if dns == "" {
 		dns = "off"
@@ -136,8 +150,9 @@ func main() {
 	if err := economy.MigrateButlerRoster(time.Now()); err != nil {
 		logger.Printf("cherry: butler roster migration skipped: %v", err)
 	}
-	if err := economy.MigrateOwnedPetItems(); err != nil {
-		logger.Printf("cherry: pet room item migration skipped: %v", err)
+	// Players' room items follow the pets.json pairing in use (economy/petitems.go); a failure is retried at the next start.
+	if err := economy.SyncMiniPetItems(); err != nil {
+		logger.Printf("cherry: pet items not synced: %v", err)
 	}
 
 	certs, err := netsvc.GenerateCerts(cfg.Hostnames...)
@@ -241,6 +256,10 @@ func main() {
 	economy.ExtraAdminRoutes["/admin/test-signin"] = svc.HandleAdminTestSignIn
 	economy.ServeAdmin(cfg.Admin, logger)
 	logger.Printf("cherry: https listening addr=%s", cfg.HTTPS)
+	if logFile != nil {
+		logger.Printf("cherry: logging to %s from now on (start-up and shutdown lines also here)", cfg.LogDir)
+		setLog(logFile)
+	}
 
 	errc := make(chan error, 2)
 	go func() {
@@ -264,15 +283,18 @@ func main() {
 	go maintain(maintCtx, logger, cfg)
 
 	restarting, announce := false, false
-	select {
+	select { // each case first puts the journal back beside the log file: the shutdown is visible there too
 	case err := <-errc:
+		setLog(lifecycle)
 		logger.Fatalf("cherry: https serve: %v", err)
 	case <-ctx.Done():
 		// A deploy, a rollback or a restart from the host (systemctl restart/stop: every agent-initiated restart) always
 		// tells the players (owner, 2026-11-28).
+		setLog(lifecycle)
 		announce = true
 		logger.Printf("cherry: signal received, shutting down")
 	case announce = <-restartReq:
+		setLog(lifecycle)
 		restarting = true
 		logger.Printf("cherry: restart requested, shutting down")
 	}
@@ -300,6 +322,9 @@ func main() {
 	store.StopChatLog()                           // the queued chat messages are written before the database closes
 	if err := store.FlushTokenUse(); err != nil { // the last-use times the batch has not written yet
 		logger.Printf("cherry: token last-use write at shutdown: %v", err)
+	}
+	if err := store.FlushPlayerIPs(); err != nil { // the last-connected IPs the batch has not written yet
+		logger.Printf("cherry: player IP write at shutdown: %v", err)
 	}
 	if err := store.CloseStore(); err != nil {
 		logger.Printf("cherry: close database: %v", err)

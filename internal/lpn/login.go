@@ -47,9 +47,12 @@ var (
 // bindGatewayLogin records that conn verified a login for aid.
 func bindGatewayLogin(conn *lockedConn, aid uint64) {
 	gatewayLoginsMu.Lock()
-	defer gatewayLoginsMu.Unlock()
 	if !slices.Contains(gatewayLogins[conn], aid) {
 		gatewayLogins[conn] = append(gatewayLogins[conn], aid)
+	}
+	gatewayLoginsMu.Unlock()
+	if conn != nil && conn.remote != "" {
+		store.RecordPlayerIPByAid(strconv.FormatUint(aid, 10), conn.remote)
 	}
 }
 
@@ -83,8 +86,12 @@ func CloseAid(aid string) {
 	}
 	gatewayLoginsMu.Unlock()
 	for _, c := range conns {
+		c.noReserve.Store(true)
 		_ = c.Close()
 	}
+	defaultSquares.clearReserve(n)
+	defaultParty.clearReserve(n)
+	defaultCircleRooms.clearReserve(n)
 }
 
 // kickPayload is the 0x1F frame's JSON. parseBan reads these keys without requiring any; the client shows nothing of them.

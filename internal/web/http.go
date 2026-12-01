@@ -99,8 +99,6 @@ const (
 
 const badgeInfosBody = `{"result":{"NEWS":0,"CHAT":0,"NFRD":0,"IFRD":0,"GIFT":0,"POSTBOX":0,"CSET":0,"FACE":0,"ROOM":0,"ALERT":0}}`
 
-const friendBrandBuddyBody = `{"result":[]}`
-
 // homeLinks is the home menu in display order. The link type selects the client's screen and the row
 // id is its position, so both stay in code; each row's label is operator data (data/menu.json). Link types
 // that cannot work, are not implemented yet, or are real money/ads were removed on 2026-10-28 (user decision);
@@ -490,6 +488,10 @@ func newMux(svc *auth.Service) http.Handler {
 	mux.HandleFunc("/v4/diary2/ext/write", handleDiaryWrite)
 	mux.HandleFunc("/v4/diary2/ext/modify", handleDiaryModify)
 	mux.HandleFunc("/v4/achieve/write", handleAchieveWrite)
+	mux.HandleFunc("/v4/diary/scrap/check", handleScrapCheck)
+	mux.HandleFunc("/v4/diary/scrap/post", handleScrapPost)
+	mux.HandleFunc("/v4/diary/scrap/achieve", handleScrapPost)
+	mux.HandleFunc("/v4/diary/scrap/list/", handleScrapList)
 	mux.HandleFunc("/v4/diary2/ext/unfold/photo/", handleDiaryPhotoAlbum)
 	mux.HandleFunc("/v4/diary2/ext/unfold/", handleDiaryUnfold)
 	mux.HandleFunc("/v4/diary2/ext/look/", handleDiaryLook)
@@ -513,7 +515,8 @@ func newMux(svc *auth.Service) http.Handler {
 	mux.HandleFunc("/v4/report/diary/comment", handleDiaryReport("diary/comment"))
 	mux.HandleFunc("/v4/report/guestbook", handleDiaryReport("guestbook"))
 	mux.HandleFunc("/v4/report/guestbookreply", handleDiaryReport("guestbookreply"))
-	mux.HandleFunc("/v4/brand/list", httpx.HandleJSONBody(friendBrandBuddyBody))
+	mux.HandleFunc("/v4/brand/list", handleBrandList)
+	mux.HandleFunc("/v4/avatar/gmAvatarList", handleGMAvatarList)
 	mux.HandleFunc("/v4/quest/status", handleQuestStatus)
 	mux.HandleFunc("/v4/quest/labor/status", handleQuestStatus)
 	mux.HandleFunc("/v4/admob/0", handleAdmobInit)
@@ -857,6 +860,7 @@ func handleCreateSession(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	store.AccountsMu.Lock()
+	store.RecordPlayerIPLocked(acc, r.RemoteAddr)
 	token, err := store.MintAliasLocked(acc)
 	store.AccountsMu.Unlock()
 	if err != nil {
@@ -879,6 +883,7 @@ func handleCheckSession(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteJSON(w, http.StatusNotFound, httpx.UnknownSessionBody)
 		return
 	}
+	store.RecordPlayerIPLocked(acc, r.RemoteAddr)
 	token, err := store.MintAliasLocked(acc)
 	store.AccountsMu.Unlock()
 	if err != nil {
@@ -1299,6 +1304,12 @@ func handleRoot(w http.ResponseWriter, r *http.Request) {
 	// A dyeable garment's dye preview mask that the stream lacks (economy.ServeDyeMask); the dp.png generator follows.
 	if economy.ServeDyeMask(w, r) {
 		return
+	}
+	// A furniture facing the backups lack (Room Deco rotation): its mirror partner flipped (thumbs.ServeMirroredFacing).
+	if r.Method == http.MethodGet {
+		if kind, id, file, ok := assets.ItemRoute(r.URL.Path); ok && thumbs.ServeMirroredFacing(w, kind, id, file) {
+			return
+		}
 	}
 	if r.Method == http.MethodGet {
 		if kind, id, ok := thumbs.ParseDpPath(r.URL.Path); ok {

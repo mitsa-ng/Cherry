@@ -4,11 +4,14 @@ import "cherry/internal/store"
 
 // staffRole is a signed-in person's permission tier in the staff panel. Tiers are ordered so every higher tier includes
 // everything below it:
-//   - Helper:    Item names only (/items, previews, save/reset). Visiting / redirects straight to /items.
+//   - Helper:    Item names only (/items, previews, save/reset; a pet's summoning item is shown, not changed). Visiting /
+//     redirects straight to /items.
 //   - Moderator: Dashboard, Players (view, ban/unban, kick, rename, remove content, single-player grant/mail, deleted
-//     avatars), Moderation (reports, chat, diary, circles, photos), Insights, Item names, Audit log, Search.
-//   - Owner:     Everything above plus Settings, Operator Documents (/docs), Broadcast, All balances, mass mail,
-//     and Avatar move/restore.
+//     avatars), Moderation (reports, chat, diary, circles, photos), Insights, Item names (incl. a pet's summoning item,
+//     which publishes pets.json), Operator Documents (drafts and review requests; publishing needs the owner), Audit log,
+//     Search.
+//   - Owner:     Everything above plus Settings, publishing and rolling back documents (and rejecting a review), Broadcast,
+//     All balances, mass mail, and Avatar move/restore.
 type staffRole int
 
 const (

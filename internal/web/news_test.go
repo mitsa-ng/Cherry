@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -353,8 +354,8 @@ func TestNewsAllAlertTypesDiaryFriendsBadgesAndPersistence(t *testing.T) {
 		dataMap := parseEnvelopeData(t, a)
 		switch a.Type {
 		case "HEART_RECEIVE":
-			if !a.HeartReceivable {
-				t.Fatalf("HEART_RECEIVE heartReceivable = false, want true")
+			if !a.HeartReceivable { // the Bell row is the only one the client draws a Heart button on
+				t.Fatalf("HEART_RECEIVE alert has no Heart button: %+v", a)
 			}
 			if dataMap["avatarProfile"] != "lineplay/pr/9102_1" || dataMap["obsProfileImagePath"] != "/lineplay/pr/9102_1" || dataMap["avatarBg"] != "profilebg/12.jpg" {
 				t.Fatalf("HEART_RECEIVE actor profile = %+v", dataMap)
@@ -385,8 +386,8 @@ func TestNewsAllAlertTypesDiaryFriendsBadgesAndPersistence(t *testing.T) {
 	seenDiaryIDs := map[string]bool{}
 	var recFound bool
 	for _, n := range aliceList.Result.NewsList {
-		if strings.HasPrefix(n.Type, "CIRCLE_") {
-			t.Fatalf("CIRCLE_* must never appear in newsList: %+v", n)
+		if n.Type != "BANNERS" && n.Type != "DIARY_WRITE_SAVE" { // the client drops every other feed type
+			t.Fatalf("alert in newsList: %+v", n)
 		}
 		seenNews[n.Type] = true
 		dMap := parseEnvelopeData(t, n)
@@ -627,5 +628,33 @@ func TestNewsFriendAcceptAndCheckExistAndHaveHeart(t *testing.T) {
 		if !gotPostTypes[want] {
 			t.Errorf("POSTBOX_RECEIVE missing postType %q: got %v", want, gotPostTypes)
 		}
+	}
+}
+
+// TestOneHeartButtonPerSender: the Heart button is on the Bell list, the newest HEART_RECEIVE alert of each sender only
+// (older ones of the same sender carry none), and the feed carries no alert (the client would drop it with its button).
+func TestOneHeartButtonPerSender(t *testing.T) {
+	installSocialTestAccounts(t, map[string]*store.Account{
+		"h-tok": {AccessToken: "h-tok", SessionKey: "sk", Aid: "9101", Name: "Alice"},
+		"h-b":   {AccessToken: "h-b", SessionKey: "sk2", Aid: "9102", Name: "Bob"},
+		"h-c":   {AccessToken: "h-c", SessionKey: "sk3", Aid: "9103", Name: "Cara"},
+	})
+	store.ResetSocial()
+	t.Cleanup(store.ResetSocial)
+	clock := setClock(t, day0)
+	for _, from := range []string{"9102", "9102", "9103", "9102"} { // oldest first
+		*clock = clock.Add(time.Second)
+		store.AddNewsAlert("9101", store.NewsAlert{Type: "HEART_RECEIVE", At: clock.UnixMilli(), Actor: from})
+	}
+	list := fetchNewsList(t, "h-tok", "iPhone")
+	var got []bool
+	for _, a := range list.Result.AlertList { // newest first: Bob, Cara, Bob, Bob
+		got = append(got, a.HeartReceivable)
+	}
+	if !slices.Equal(got, []bool{true, true, false, false}) {
+		t.Fatalf("Bell Heart buttons = %v, want [true true false false]", got)
+	}
+	if len(list.Result.NewsList) != 0 {
+		t.Fatalf("newsList = %+v, want no alerts in the feed", list.Result.NewsList)
 	}
 }

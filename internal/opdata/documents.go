@@ -19,8 +19,21 @@ type document struct {
 	hot      bool // NewHot: a publish or rollback is live at once (Swap)
 	validate func(raw []byte) error
 	apply    func(raw []byte, where string, u use) error
-	fallback func() error // the config file, else the embedded default (File.loadFallback)
-	embedded []byte       // the default in data/ (Embedded)
+	fallback func() error            // the config file, else the embedded default (File.loadFallback)
+	embedded []byte                  // the default in data/ (Embedded)
+	draft    func(raw []byte) []byte // FullDrafts: the body a staff draft starts from (nil = raw as stored)
+}
+
+// DraftBody is the body the staff UI starts a draft of document name from: raw re-encoded with every key when the
+// document asked for it (File.FullDrafts), else raw unchanged.
+func DraftBody(name string, raw []byte) []byte {
+	mu.Lock()
+	d, ok := documents[name]
+	mu.Unlock()
+	if !ok || d.draft == nil {
+		return raw
+	}
+	return d.draft(raw)
 }
 
 // Embedded returns the default body of document name as built into the binary (the staff UI prefills a draft with it).
@@ -68,6 +81,7 @@ var (
 	uses      = map[string]use{}
 	offers    = map[string]offer{}
 	rejects   = map[string]Rejection{}
+	hooks     = map[string]func(){}
 )
 
 func register(d *document) {
@@ -140,9 +154,22 @@ func Swap(name string, version int, raw []byte) (bool, error) {
 	if err == nil {
 		mu.Lock()
 		delete(rejects, name) // the version rejected at start is no longer the published one
+		hook := hooks[name]
 		mu.Unlock()
+		if hook != nil {
+			hook()
+		}
 	}
 	return true, err
+}
+
+// AfterSwap registers fn to run after every successful Swap of document name (a publish or rollback that made it live,
+// the fallback included). It runs on the goroutine that called Swap, outside mu, and never at the startup Load. A second
+// registration for name replaces the first.
+func AfterSwap(name string, fn func()) {
+	mu.Lock()
+	defer mu.Unlock()
+	hooks[name] = fn
 }
 
 // Validate runs every check of document name on raw: decode, the structural checks and the art checks the process can

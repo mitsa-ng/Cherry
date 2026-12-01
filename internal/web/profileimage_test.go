@@ -32,29 +32,27 @@ func TestProfilePictureFlow(t *testing.T) {
 	const user, ctime = "9601", "1760000000"
 	oid := user + "_" + ctime
 	params, _ := json.Marshal(diaryImageUploadParams{Version: "1.0", Type: "image", Name: oid, UserID: user, OID: oid, CTime: ctime})
-	upload := func(token string, shade uint8) (*httptest.ResponseRecorder, []byte) {
-		data := diaryTestImage(t, "png", 4, 3, shade)
-		req := diaryUploadRequest(t, params, data, "image/png")
-		req.URL.Path = "/lineplay/pr/upload.nhn"
+	upload := func(token string, pic []byte) (*httptest.ResponseRecorder, []byte) {
+		req := pictureRequest(t, "/lineplay/pr/upload.nhn", obsBoundary, params, pic)
 		if token != "" {
 			req.Header.Set("Cookie", `AV_AUTH="`+token+`"`)
 		}
 		rec := httptest.NewRecorder()
 		NewMux().ServeHTTP(rec, req)
-		return rec, data
+		return rec, pic
 	}
 	// Only the owner may upload: no session or another account is refused.
 	for _, tok := range []string{"", "ftok"} {
-		if rec, _ := upload(tok, 7); rec.Code != http.StatusBadRequest {
+		if rec, _ := upload(tok, clientHead(t, 7)); rec.Code != http.StatusBadRequest {
 			t.Fatalf("upload by %q = %d", tok, rec.Code)
 		}
 	}
-	rec, data := upload("ptok", 5)
+	rec, data := upload("ptok", clientHead(t, 5))
 	if rec.Code != 200 {
 		t.Fatalf("head upload = %d %s", rec.Code, rec.Body.String())
 	}
 	// The whole-body image usually shares the head's second (same oid): acknowledged, head kept.
-	if rec, _ := upload("ptok", 9); rec.Code != 200 {
+	if rec, _ := upload("ptok", clientBody(t, 9)); rec.Code != 200 {
 		t.Fatalf("same-second upload = %d %s", rec.Code, rec.Body.String())
 	}
 	for _, p := range []string{"/lineplay/pr/" + oid, "/r/lineplay/pr/" + oid} {
@@ -76,18 +74,18 @@ func TestProfilePictureFlow(t *testing.T) {
 		`{"imageUrl":"/lineplay/pr/../../x","wbImageUrl":"","bgUrl":""}`,
 		`{"imageUrl":"` + path + `","wbImageUrl":"","bgUrl":"../x.jpg"}`,
 	} {
-		if r := decorReq(t, "ptok", http.MethodPost, "/v4/avatar/profile/image", bad); r.Code != 400 {
+		if r := clientSave(t, "ptok", bad); r.Code != 400 {
 			t.Fatalf("bad save %s = %d", bad, r.Code)
 		}
 	}
-	if r := decorReq(t, "ftok", http.MethodPost, "/v4/avatar/profile/image", `{"imageUrl":"`+path+`"}`); r.Code != 400 {
+	if r := clientSave(t, "ftok", `{"imageUrl":"`+path+`"}`); r.Code != 400 {
 		t.Fatalf("saving another player's picture = %d", r.Code)
 	}
-	if r := decorReq(t, "nobody", http.MethodPost, "/v4/avatar/profile/image", `{"imageUrl":"`+path+`"}`); r.Code != 404 {
+	if r := clientSave(t, "nobody", `{"imageUrl":"`+path+`"}`); r.Code != 404 {
 		t.Fatalf("unknown session = %d", r.Code)
 	}
 	body := `{"imageUrl":"` + path + `","wbImageUrl":"` + path + `","bgUrl":"profilebg/13.jpg"}`
-	if r := decorReq(t, "ptok", http.MethodPost, "/v4/avatar/profile/image", body); r.Code != 200 || r.Body.String() != `{"result":true}` {
+	if r := clientSave(t, "ptok", body); r.Code != 200 || r.Body.String() != `{"result":true}` {
 		t.Fatalf("save = %d %s", r.Code, r.Body.String())
 	}
 	if acc.ProfileImage.Image != path || acc.ProfileImage.Bg != "profilebg/13.jpg" {
@@ -439,5 +437,70 @@ func TestProfileMiniPopupStats(t *testing.T) {
 	staleIntro := getMap("/v4/diary2/intro/9823")
 	if staleIntro["todayVisitor"] != float64(0) || staleIntro["totalVisitor"] != float64(5) {
 		t.Fatalf("9823 stale diary intro visitors = (%v, %v), want (0, 5)", staleIntro["todayVisitor"], staleIntro["totalVisitor"])
+	}
+}
+
+// TestProfilePictureStaleFallback verifies that requests for a replaced (pruned) profile picture OID fall back to
+// that live avatar's current picture across /lineplay/pr/, /r/lineplay/pr/, and plain-port /img/read/lineplay/pr/,
+// while accounts with no picture, staff-removed pictures, and deleted avatars still return 404.
+func TestProfilePictureStaleFallback(t *testing.T) {
+	testutil.UseDatabase(t)
+	t.Setenv("LocalAppData", t.TempDir())
+	t.Setenv("XDG_CACHE_HOME", t.TempDir())
+	acc := &store.Account{Aid: "9831", Name: "Swap"}
+	plain := &store.Account{Aid: "9832", Name: "NoPic"}
+	installSocialTestAccounts(t, map[string]*store.Account{"swaptok": acc, "plaintok": plain})
+
+	uploadAndSave := func(ctime string, shade uint8) (string, []byte) {
+		t.Helper()
+		oid := "9831_" + ctime
+		params, _ := json.Marshal(diaryImageUploadParams{Version: "1.0", Type: "image", Name: oid, UserID: "9831", OID: oid, CTime: ctime})
+		data := clientHead(t, shade)
+		req := pictureRequest(t, "/lineplay/pr/upload.nhn", obsBoundary, params, data)
+		req.Header.Set("Cookie", `AV_AUTH="swaptok"`)
+		rec := httptest.NewRecorder()
+		NewMux().ServeHTTP(rec, req)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("upload %s = %d %s", oid, rec.Code, rec.Body.String())
+		}
+		path := "/lineplay/pr/" + oid
+		save := clientSave(t, "swaptok", `{"imageUrl":"`+path+`","wbImageUrl":"`+path+`","bgUrl":"profilebg/12.jpg"}`)
+		if save.Code != http.StatusOK {
+			t.Fatalf("save %s = %d %s", oid, save.Code, save.Body.String())
+		}
+		return oid, data
+	}
+
+	oldOID, _ := uploadAndSave("1760000010", 5)
+	newOID, newBytes := uploadAndSave("1760000020", 19)
+
+	// Stale OID falls back to the current picture on both HTTPS routes and the iOS plain-port route.
+	for _, p := range []string{"/lineplay/pr/" + oldOID, "/r/lineplay/pr/" + oldOID} {
+		g := decorReq(t, "", http.MethodGet, p, "")
+		if g.Code != http.StatusOK || !bytes.Equal(g.Body.Bytes(), newBytes) || g.Header().Get("Content-Type") != "image/png" {
+			t.Fatalf("GET %s = %d len=%d ct=%s", p, g.Code, g.Body.Len(), g.Header().Get("Content-Type"))
+		}
+	}
+	plainReq := httptest.NewRequest(http.MethodGet, "/img/read/lineplay/pr/"+oldOID, nil)
+	plainRec := httptest.NewRecorder()
+	NewPlainMux().ServeHTTP(plainRec, plainReq)
+	if plainRec.Code != http.StatusOK || !bytes.Equal(plainRec.Body.Bytes(), newBytes) {
+		t.Fatalf("plain GET stale = %d len=%d", plainRec.Code, plainRec.Body.Len())
+	}
+
+	// Account with no picture and malformed OID stay 404.
+	if g := decorReq(t, "", http.MethodGet, "/lineplay/pr/9832_1760000010", ""); g.Code != http.StatusNotFound {
+		t.Fatalf("no-picture account = %d, want 404", g.Code)
+	}
+	if g := decorReq(t, "", http.MethodGet, "/lineplay/pr/bad_oid_format", ""); g.Code != http.StatusNotFound {
+		t.Fatalf("malformed oid = %d, want 404", g.Code)
+	}
+
+	// Once the avatar is deleted, both its current OID and older stale OIDs return 404.
+	deleteAvatarOverHTTP(t, "swaptok", "9831")
+	for _, oid := range []string{newOID, oldOID} {
+		if g := decorReq(t, "", http.MethodGet, "/lineplay/pr/"+oid, ""); g.Code != http.StatusNotFound {
+			t.Fatalf("deleted avatar GET %s = %d, want 404", oid, g.Code)
+		}
 	}
 }

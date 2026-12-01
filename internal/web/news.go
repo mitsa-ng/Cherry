@@ -73,6 +73,18 @@ type newsItemData struct {
 	CircleLogoBgImgPath   string `json:"circleLogoBgImgPath,omitempty"`
 	CircleLogoDpImgPath   string `json:"circleLogoDpImgPath,omitempty"`
 	CircleLogoBgDpImgPath string `json:"circleLogoBgDpImgPath,omitempty"`
+	// The original of a shared post (DIARY_WRITE_SAVE with imageTypeKind "scrp_post", NaNewsDiaryScrapShareCell; news spec
+	// "scrapAvatar*": all strings, status "0" = shown, imageLocationType one of none/obs/static/url).
+	ScrapAvatarName                      string `json:"scrapAvatarName,omitempty"`
+	ScrapAvatarProfileImageURL           string `json:"scrapAvatarProfileImageUrl,omitempty"`
+	ScrapAvatarProfileBackgroundImageURL string `json:"scrapAvatarProfileBackgroundImageUrl,omitempty"`
+	ScrapAvatarObsProfileImageURL        string `json:"scrapAvatarObsProfileImageUrl,omitempty"`
+	ScrapAvatarDiaryDate                 string `json:"scrapAvatarDiaryDate,omitempty"`
+	ScrapAvatarImageType                 string `json:"scrapAvatarImageType,omitempty"`
+	ScrapAvatarImageURL                  string `json:"scrapAvatarImageUrl,omitempty"`
+	ScrapAvatarContent                   string `json:"scrapAvatarContent,omitempty"`
+	ScrapAvatarStatus                    string `json:"scrapAvatarStatus,omitempty"`
+	ScrapAvatarImageLocationType         string `json:"scrapAvatarImageLocationType,omitempty"`
 }
 
 type newsActorInfo struct {
@@ -143,7 +155,7 @@ func diaryPreviewText(post store.DiaryPost) string {
 // collectSocialNews gathers the viewer's pending friend requests, friends' public posts (newest first) and the
 // News "hot post" cards: the top cfg.RecommendedMax photo posts of other players by bestRankLocked, only posts
 // with some activity (a score above 0).
-func collectSocialNews(viewerAid string, cfg *economy.NewsConfig) (pendingFrom map[string]bool, friendPosts, recommended []store.DiaryPost) {
+func collectSocialNews(viewerAid string, cfg *economy.NewsConfig) (pendingFrom map[string]bool, friendPosts, recommended []store.DiaryPost, scrapOrigs []scrapOrig) {
 	store.SocialMu.Lock()
 	defer store.SocialMu.Unlock()
 	friends := make(map[string]bool)
@@ -183,6 +195,7 @@ func collectSocialNews(viewerAid string, cfg *economy.NewsConfig) (pendingFrom m
 	for i, c := range friendCandidates {
 		friendPosts[i] = c.post
 	}
+	scrapOrigs, _ = scrapPrepLocked(friendPosts)
 	if cfg.IncludeRecommendedPosts && cfg.RecommendedMax > 0 {
 		hot := bestRankLocked(cfg, func(post store.DiaryPost) bool {
 			return !post.Blind && post.OpenState == "public" && post.AvatarID != viewerAid && hasDiaryPhoto(post)
@@ -194,7 +207,7 @@ func collectSocialNews(viewerAid string, cfg *economy.NewsConfig) (pendingFrom m
 			recommended = append(recommended, b.post)
 		}
 	}
-	return pendingFrom, friendPosts, recommended
+	return pendingFrom, friendPosts, recommended, scrapOrigs
 }
 
 func buildAlertEnvelope(viewerAid string, alert store.NewsAlert, actor newsActorInfo, mailBySeq map[string]store.MailRow, host string) newsEnvelope {
@@ -211,6 +224,8 @@ func buildAlertEnvelope(viewerAid string, alert store.NewsAlert, actor newsActor
 	switch alert.Type {
 	case "HEART_RECEIVE":
 		heartReceivable = economy.HeartReceivableAt(viewerAid, alert.Actor, economy.NowFunc())
+	case "DIARY_SCRAP": // "Your post has been shared."; a tap opens the viewer's own post giftBoxId (checkExist/{myAid}/{giftBoxId})
+		data.GiftBoxID = alert.Ref
 	case "DIARY_STICKER_SAVE", "DIARY_COMMENT_SAVE", "GUESTBOOK_WRITE_SAVE", "GUESTBOOK_COMMENT_SAVE":
 		data.GiftBoxID = alert.Ref
 		data.Message = alert.Message
@@ -252,7 +267,7 @@ func buildAlertEnvelope(viewerAid string, alert store.NewsAlert, actor newsActor
 	}
 }
 
-func buildDiaryNewsEnvelope(post store.DiaryPost, actor newsActorInfo) newsEnvelope {
+func buildDiaryNewsEnvelope(post store.DiaryPost, actor newsActorInfo, orig scrapOrig) newsEnvelope {
 	seq, _ := strconv.ParseUint(post.DiaryNo, 10, 64)
 	imgURL, locType, kind := "", "none", "none"
 	if len(post.Images) > 0 && post.ImageLocationType != "" && post.ImageLocationType != "none" {
@@ -278,6 +293,14 @@ func buildDiaryNewsEnvelope(post store.DiaryPost, actor newsActorInfo) newsEnvel
 		ImageURL:            imgURL,
 		ImageLocationType:   locType,
 		ImageTypeKind:       kind,
+	}
+	if v := scrapView(post, orig); v != nil {
+		data.ImageTypeKind = "scrp_post" // selects NaNewsDiaryScrapShareCell (scrp_ac_ex shares show the same card)
+		data.ScrapAvatarName, data.ScrapAvatarProfileImageURL = v.AvatarName, v.ProfileImageURL
+		data.ScrapAvatarProfileBackgroundImageURL, data.ScrapAvatarObsProfileImageURL = v.ProfileBackgroundImageURL, v.ObsProfileImagePath
+		data.ScrapAvatarDiaryDate, data.ScrapAvatarImageType, data.ScrapAvatarImageURL = v.DiaryDate, v.ImageType, v.ImageURL
+		data.ScrapAvatarContent, data.ScrapAvatarStatus = v.Content, strconv.Itoa(v.Status)
+		data.ScrapAvatarImageLocationType = v.ImageLocationType
 	}
 	raw, _ := json.Marshal(data)
 	return newsEnvelope{
@@ -311,7 +334,7 @@ func handleNewsList(w http.ResponseWriter, r *http.Request) {
 
 	now := economy.NowFunc()
 	cfg := economy.ActiveNews()
-	pendingFrom, friendPosts, recPosts := collectSocialNews(viewer.Aid, cfg)
+	pendingFrom, friendPosts, recPosts, scrapOrigs := collectSocialNews(viewer.Aid, cfg)
 
 	mailBySeq := make(map[string]store.MailRow, len(mailSnap))
 	for _, m := range mailSnap {
@@ -329,50 +352,33 @@ func handleNewsList(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var actors newsActorResolver
-	type newsStreamEntry struct {
-		regMs int64
-		seq   uint64
-		env   newsEnvelope
-	}
 	alertList := make([]newsEnvelope, 0, len(rawAlerts))
-	stream := make([]newsStreamEntry, 0, len(rawAlerts)+len(friendPosts))
 	newAlertCount := 0
+	hearted := map[string]bool{} // senders whose newest HEART_RECEIVE alert already carries the Heart button
 
+	// Alerts go to the Bell list only. ResNewsPlayWithTimeStamp (0x1be8478) keeps a newsList entry only when its type is
+	// BANNERS or DIARY_WRITE_SAVE, so a HEART_RECEIVE (or any other alert) in the feed is dropped and its Heart button
+	// never shows: the Bell row is the only one the button can be on. The client disables just the tapped row
+	// (CNaNewsAvatarCell::CButtonHandler), so each sender gets one button, on its newest alert (rawAlerts is newest
+	// first); repeats would only be refused by the per-target cooldown (economy.HeartSend) while looking sent.
 	for _, alert := range rawAlerts {
 		if alert.Type == "FRIEND_RECEIVE" && !pendingFrom[alert.Actor] {
 			continue
 		}
 		actor := actors.resolve(alert.Actor, alert.ActorName)
 		env := buildAlertEnvelope(viewer.Aid, alert, actor, mailBySeq, r.Host)
+		if env.HeartReceivable {
+			env.HeartReceivable = !hearted[alert.Actor]
+			hearted[alert.Actor] = true
+		}
 		alertList = append(alertList, env)
 		if alert.At > alertReadAt {
 			newAlertCount++
 		}
-		if !strings.HasPrefix(alert.Type, "CIRCLE_") {
-			snSeq, _ := strconv.ParseUint(alert.Sn, 10, 64)
-			stream = append(stream, newsStreamEntry{regMs: alert.At, seq: snSeq, env: env})
-		}
-	}
-
-	for _, post := range friendPosts {
-		actor := actors.resolve(post.AvatarID, post.Nickname)
-		env := buildDiaryNewsEnvelope(post, actor)
-		regMs, _ := strconv.ParseInt(post.RegDate, 10, 64)
-		snSeq, _ := strconv.ParseUint(env.NotiSn, 10, 64)
-		stream = append(stream, newsStreamEntry{regMs: regMs, seq: snSeq, env: env})
-	}
-	sort.Slice(stream, func(i, j int) bool {
-		if stream[i].regMs != stream[j].regMs {
-			return stream[i].regMs > stream[j].regMs
-		}
-		return stream[i].seq > stream[j].seq
-	})
-	if len(stream) > maxNewsStreamItems {
-		stream = stream[:maxNewsStreamItems]
 	}
 
 	banners := economy.ActiveNewsBanners(now)
-	newsList := make([]newsEnvelope, 0, len(banners)+len(recPosts)+len(stream))
+	newsList := make([]newsEnvelope, 0, len(banners)+len(recPosts)+len(friendPosts))
 	for _, b := range banners {
 		flag := "NEW"
 		if readBannerSet[b.BannerID] {
@@ -437,8 +443,8 @@ func handleNewsList(w http.ResponseWriter, r *http.Request) {
 			Data:    string(raw),
 		})
 	}
-	for _, item := range stream {
-		newsList = append(newsList, item.env)
+	for i, post := range friendPosts { // newest first (collectSocialNews), at most maxNewsStreamItems
+		newsList = append(newsList, buildDiaryNewsEnvelope(post, actors.resolve(post.AvatarID, post.Nickname), scrapOrigs[i]))
 	}
 
 	httpx.WriteObj(w, map[string]any{

@@ -156,7 +156,30 @@ func handleProfileImageDownloadAt(w http.ResponseWriter, r *http.Request, dir st
 		writeDiaryMediaJSON(w, http.StatusNotFound, diaryMediaNotFoundBody)
 		return
 	}
-	serveMediaFile(w, r, diaryMediaHashPath(dir, oid[:i], oid[i+1:], oid), true)
+	aid := oid[:i]
+	path := diaryMediaHashPath(dir, aid, oid[i+1:], oid)
+	if _, err := os.Stat(path); errors.Is(err, os.ErrNotExist) {
+		if fallback, ok := currentProfileMediaPath(dir, aid); ok {
+			path = fallback
+		}
+	}
+	serveMediaFile(w, r, path, true)
+}
+
+// currentProfileMediaPath returns the on-disk path of aid's current saved profile picture, when aid is a live account
+// with a valid /lineplay/pr/<aid>_<ctime> picture. Used by handleProfileImageDownloadAt when a client asks for a stale
+// replaced picture OID that SaveProfileImageLocked has already deleted.
+func currentProfileMediaPath(dir, aid string) (string, bool) {
+	img, _, _ := profilePicture(aid)
+	curOID, ok := strings.CutPrefix(strings.TrimPrefix(img, "/"), "lineplay/pr/")
+	if !ok {
+		return "", false
+	}
+	j := strings.LastIndex(curOID, "_")
+	if j < 0 || curOID[:j] != aid || !store.ValidDiaryMediaTuple(curOID[:j], curOID[j+1:], curOID) {
+		return "", false
+	}
+	return diaryMediaHashPath(dir, aid, curOID[j+1:], curOID), true
 }
 
 func defaultProfileMediaDir() (string, error) { return store.MediaDir(store.MediaProfile) }
@@ -209,9 +232,19 @@ func handleMediaUploadIn(w http.ResponseWriter, r *http.Request, dir string, sto
 		return
 	}
 	signer, signed := store.AccountForUpload(r)
+	// The client renders profile and room pictures itself: only its own renders are kept (diary photos stay arbitrary).
+	picture := kind == mediaProfile || kind == mediaRoom
+	logAid := "?"
+	if signed {
+		logAid = signer.Aid
+	}
+	if picture && !clientUploadOK(r) {
+		refusePicture(w, kind, logAid, "request")
+		return
+	}
 	if !signed {
 		if kind == mediaProfile {
-			writeDiaryMediaJSON(w, http.StatusBadRequest, diaryMediaBadRequestBody)
+			refusePicture(w, kind, logAid, "no-credential")
 			return
 		}
 		if config.IdentityMode() {
@@ -277,6 +310,22 @@ func handleMediaUploadIn(w http.ResponseWriter, r *http.Request, dir string, sto
 		return
 	}
 	defer imageFile.Close()
+	if picture {
+		// On the received bytes, before any compression: a re-encoded picture would no longer look like the client's.
+		raw, err := io.ReadAll(io.LimitReader(imageFile, maxReceive+1))
+		if err != nil {
+			writeDiaryMediaJSON(w, http.StatusBadRequest, diaryMediaBadRequestBody)
+			return
+		}
+		if reason := checkClientPicture(raw, kind); reason != "" {
+			refusePicture(w, kind, logAid, reason)
+			return
+		}
+		if _, err := imageFile.Seek(0, io.SeekStart); err != nil {
+			writeDiaryMediaJSON(w, http.StatusBadRequest, diaryMediaBadRequestBody)
+			return
+		}
+	}
 	// The image must decode as JPEG or PNG within the dimension and pixel limits: the decoder registry is the magic-byte check.
 	if _, _, err := validateDiaryImage(imageFile); err != nil {
 		writeDiaryMediaJSON(w, http.StatusBadRequest, diaryMediaBadRequestBody)

@@ -252,6 +252,11 @@ func TestGatewayObserverBannerHello(t *testing.T) {
 		"banner-1":  {AccessToken: "banner-1", SessionKey: "K", Aid: "1", Name: "Banner"},
 		"banner-42": {AccessToken: "banner-42", SessionKey: "owner-42", Aid: "42", Name: "Owner"},
 	})
+	// Build the shop catalog first, as cmd/cherry does before its listeners open: built cold inside the Garden room enter,
+	// the Garden decor check outlasts the 2 s reads below when this test runs alone.
+	if err := economy.WarmArchive(); err != nil {
+		t.Fatal(err)
+	}
 	server, client := net.Pipe()
 	cleared := make(chan struct{}, 1)
 	var output bytes.Buffer
@@ -384,6 +389,15 @@ func TestGatewayObserverBannerHello(t *testing.T) {
 	npcInfo := roomBody[len(wantRoomPrefix)-16:]
 	if n, k := binary.Uvarint(npcInfo[min(1, len(npcInfo)):]); len(npcInfo) < 2 || npcInfo[0] != 0x12 || k <= 0 || 1+k+int(n) != len(npcInfo) {
 		t.Fatalf("garden room npc_info = %x", npcInfo)
+	}
+	// After the room enter and before any relay start (a Square resume never sends one) the QUEST panel is answered.
+	if _, err := client.Write(questListReq); err != nil {
+		t.Fatalf("pre-relay garden quest-list request write: %v", err)
+	}
+	preRelayHead := readFullDeadline(t, client, 4)
+	preRelayQuest := append(preRelayHead, readFullDeadline(t, client, int(binary.BigEndian.Uint32(preRelayHead)))...)
+	if len(preRelayQuest) < 18 || !bytes.Equal(preRelayQuest[14:18], []byte{0, 21, 0x08, 0}) {
+		t.Fatalf("pre-relay garden quest-list reply = %x", preRelayQuest)
 	}
 	otherTunnelRelay := append([]byte(nil), relayReq...)
 	otherTunnelRelay[6]++
