@@ -428,6 +428,7 @@ func newMux(svc *auth.Service) http.Handler {
 	mux.HandleFunc("/cherry/dye/", economy.HandleDyeImage)
 	mux.HandleFunc("/cherry/menu/", handleMenuIcon)
 	mux.HandleFunc("/cherry/garden/items/", economy.HandleGatherImage)
+	mux.HandleFunc("/cherry/items/manifest.txt", handleItemManifest)
 	mux.HandleFunc("/v4/setInitConf", handleSetInitConf) // serverfull.go
 	mux.HandleFunc("/notice/notice.json2", handleMaintenanceNotice)
 	mux.HandleFunc("/v4/maintenance/whitelist/lineplay", handleMaintenanceWhitelist)

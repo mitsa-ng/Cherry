@@ -345,6 +345,19 @@ func (ix *ItemIndex) add(kind string, id int64, name string) {
 	names[name] = true
 }
 
+// Kinds are the listed item kinds, sorted.
+func (ix *ItemIndex) Kinds() []string {
+	if ix == nil {
+		return nil
+	}
+	kinds := make([]string, 0, len(ix.files))
+	for k := range ix.files {
+		kinds = append(kinds, k)
+	}
+	slices.Sort(kinds)
+	return kinds
+}
+
 // Names are the listed file names of an item, sorted.
 func (ix *ItemIndex) Names(kind string, id int64) []string {
 	if ix == nil {
