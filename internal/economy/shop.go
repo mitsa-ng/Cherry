@@ -547,6 +547,19 @@ func requesterOwned(r *http.Request) (rooms, pets, landscapes map[string]bool) {
 	return
 }
 
+// requesterClothes is the requester's owned clothing codes (empty without an account).
+func requesterClothes(r *http.Request) map[string]bool {
+	out := map[string]bool{}
+	store.AccountsMu.Lock()
+	defer store.AccountsMu.Unlock()
+	if acc := store.SessionAccountLocked(r); acc != nil {
+		for _, c := range store.AccountOwnedCodes(acc) {
+			out[c] = true
+		}
+	}
+	return out
+}
+
 // requesterAnimal reports whether the request's account is an ANIMAL avatar (false without an account).
 func requesterAnimal(r *http.Request) bool {
 	store.AccountsMu.Lock()
@@ -570,10 +583,14 @@ func handleShopList(kind byte) http.HandlerFunc {
 		case kindFashion:
 			prefix, slots := fashionSlots(cat)
 			animal := requesterAnimal(r) // the M and F tabs carry human hair: an animal sees none of it
+			wearing := requesterClothes(r)
 			for _, it := range c.fashion {
 				if it.Code[:2] == prefix && slices.Contains(slots, it.Code[2:4]) && onSale(it.Code, now) && !(animal && itemcode.HumanOnly(it.Code)) {
 					row := priceKeys(it, deals, now)
 					row["itemID"], row["representImageURL"], row["bigRepresentImageURL"] = it.ID, "", ""
+					// naot-server: an owned garment is marked (sShopItem::SetParserJSON reads existInven), so players see
+					// what they already have (Omatsuri #issues "Quality of life suggestions" 2).
+					row["existInven"], row["purchased"] = wearing[it.Code], wearing[it.Code]
 					rows = append(rows, row)
 				}
 			}
