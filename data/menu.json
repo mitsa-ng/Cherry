@@ -57,6 +57,9 @@
     "goSomewhere(colorantBaseShop)": "Dye Base Shop",
     "goSomewhere(circle)": "Circle",
     "goSomewhere(treasureWorld)": "Treasure World",
+    "goSomewhere(storygacha)": "Story Gacha",
+    "goSomewhere(storygachaList)": "Story Gacha List",
+    "goSomewhere(storygachaDetail)": "Story Gacha Detail",
     "goSomewhere(avatarChat)": "Chat"
   },
   "translations": {
@@ -349,6 +352,9 @@
     "goSomewhere(colorantBaseShop)": "palette.png",
     "goSomewhere(circle)": "circles.png",
     "goSomewhere(treasureWorld)": "barrel.png",
+    "goSomewhere(storygacha)": "book-2.png",
+    "goSomewhere(storygachaList)": "book-2.png",
+    "goSomewhere(storygachaDetail)": "book-2.png",
     "goSomewhere(avatarChat)": "messages.png"
   }
 }

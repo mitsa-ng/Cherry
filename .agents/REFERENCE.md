@@ -397,7 +397,7 @@ Specs (static, from the reverse engineer): `%TEMP%\opencode\cherry\avatarchat-20
 | Client-side dead end or harmful | myHome (tap never reaches the dispatcher), notice (WebView rejects the self-signed cert; back once ANRed), fashionQuest ("will open again soon"), timemagic ("The Time Magic has finished."), eventRanking ("Broken files…" popup, CONFIRM wipes the downloaded client files), circleFashionQuest, ComicGuide / MoreComicGuide (need Garden quest 117), lineGameEvent (LINE invites), myGarden (re-enters the current scene), storage (world-map scene 309, no request), imagePopupDetail (its request never reaches Cherry), findMagic (fashion buff popup, spinner with no request) |
 | Duplicate of another row (user 2026-10-28) | todayMember (opens the same Friends list as myfriends) |
 | Banned by user rule | fashionista, fashionistaList |
-| Hidden, no original content (user 2026-10-30) | storygacha, storygachaList, storygachaDetail (empty lists are served; Roadmap 7) |
+| Restored 2026-12-03 with a Cherry-written story | storygacha, storygachaList, storygachaDetail (`economy/storygacha.go`; the user asked for it) |
 | Not implemented yet — re-add when built | treasureWorld (Blue Marble, LPN MONOPOLY login) — the last one; circle and colorantBaseShop were re-added on 2026-11-01 when built |
 | Real money / ads (policy) | gemShop, extraHeartShop, cashShop, vipenterpopup, vipdetail, playpasspopup, billPackageDay1, billPackageDay30 (client shows a spinner and never clears it), billPackage, billPackageItemHigh, billPackageItemLow, billPkg, seasonPass, rcvFreeGem, homeAd |
 

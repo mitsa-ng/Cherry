@@ -136,6 +136,9 @@ var homeLinks = []string{
 	"goSomewhere(gachaNew)",
 	"goSomewhere(gachaMain)",
 	"goSomewhere(gachaSearch)",
+	"goSomewhere(storygacha)",
+	"goSomewhere(storygachaList)",
+	"goSomewhere(storygachaDetail)",
 	"goSomewhere(butlerBook)",
 	"goSomewhere(luckyspin)",
 	"goSomewhere(giftShop)",
@@ -317,6 +320,8 @@ func gachaHomeLink(linkType string) string {
 		return strconv.FormatInt(economy.ActiveGacha().ID, 10)
 	case "goSomewhere(gachaCatg)", "goSomewhere(gachaCatgNotap)":
 		return strconv.FormatInt(economy.ActiveGacha().Category.ID, 10)
+	case "goSomewhere(storygachaDetail)": // the story id, as gachaDetail reads the gacha id (whether the client reads it: 未確認)
+		return economy.StoryGachaLink()
 	}
 	return ""
 }
@@ -593,8 +598,7 @@ func newMux(svc *auth.Service) http.Handler {
 	mux.HandleFunc("/v4/avatar/", handleAvatarInfo)
 	mux.HandleFunc("/v4/banned/keyword", handleBannedKeyword)
 	mux.HandleFunc("/v4/rcmdpost/list", handleRecommendPostList)
-	mux.HandleFunc("/v4/storybook/list", httpx.HandleJSONBody(storyEmptyListBody))
-	mux.HandleFunc("/v4/shop/storygacha/list", httpx.HandleJSONBody(storyEmptyListBody))
+	economy.RegisterStoryGachaRoutes(mux)
 	mux.HandleFunc("/v4/line/event/invite/validate", httpx.HandleJSONBody(lineEventValidBody))
 	mux.HandleFunc("/v4/line/event/invite/friend/list", httpx.HandleJSONBody(lineEventFriendListBody))
 	mux.HandleFunc("/", handleRoot)

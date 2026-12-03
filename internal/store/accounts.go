@@ -95,6 +95,7 @@ type StoredAccount struct {
 	Badges          []OwnedBadge          `json:"badges,omitempty"`
 	BadgeWorn       int                   `json:"badgeWorn,omitempty"`
 	BadgeNextSeq    int                   `json:"badgeNextSeq,omitempty"`
+	StoryGacha      []StoryProgress       `json:"storyGacha,omitempty"`
 }
 
 // accountFile is the account part of a legacy accounts.json, parsed without touching the store. Only cmd/cherry-import
@@ -529,6 +530,7 @@ func StoredFrom(acc *Account) StoredAccount {
 		HighFive:    hf,
 		News:        CloneNewsState(acc.News),
 		Badges:      slices.Clone(acc.Badges), BadgeWorn: acc.BadgeWorn, BadgeNextSeq: acc.BadgeNextSeq,
+		StoryGacha: CloneStoryProgress(acc.StoryGacha),
 	}
 }
 
@@ -563,6 +565,7 @@ func accountFromStored(saved StoredAccount) *Account {
 		HighFive:    derefHighFive(saved.HighFive),
 		News:        CloneNewsState(saved.News),
 		Badges:      slices.Clone(saved.Badges), BadgeWorn: saved.BadgeWorn, BadgeNextSeq: saved.BadgeNextSeq,
+		StoryGacha: CloneStoryProgress(saved.StoryGacha),
 	}
 }
 

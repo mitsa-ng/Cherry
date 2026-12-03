@@ -175,6 +175,25 @@ type Account struct {
 	Badges          []OwnedBadge          // avatar badges owned, in grant order (badges.go); replaced, never edited in place
 	BadgeWorn       int                   // grant Seq of the worn badge; 0 = none
 	BadgeNextSeq    int                   // last grant Seq handed out; seqs are never reused
+	StoryGacha      []StoryProgress       // Story Gacha progress per story (economy/storygacha.go); replaced, never edited in place
+}
+
+// StoryProgress is one account's progress in one Story Gacha story: the choices it has paid for, and whether the
+// secret step has opened. Reached steps and endings follow from the choices and the story data, so a story edit
+// never leaves them stale.
+type StoryProgress struct {
+	ID      int64   `json:"id"`
+	Choices []int64 `json:"choices,omitempty"`
+	Secret  bool    `json:"secret,omitempty"`
+}
+
+// CloneStoryProgress copies the list and every Choices slice.
+func CloneStoryProgress(list []StoryProgress) []StoryProgress {
+	out := slices.Clone(list)
+	for i := range out {
+		out[i].Choices = slices.Clone(out[i].Choices)
+	}
+	return out
 }
 
 // HighFiveDay holds one game day (06:00 JST boundary) of Square high-five state.

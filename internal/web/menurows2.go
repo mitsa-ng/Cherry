@@ -17,17 +17,16 @@ import (
 //	GET /v4/rcmdpost/list?lastSeq=&size=  (row 72, Today's Best) -> {"result":{"items":[9 string keys]}}
 //	     ResTodaysBestList 0x1b41ee0 reads result.items as an array; an empty array is a success (SbMsg 11761).
 //	     Only a failed request posts 11762 ("Unable to connect"). Consumer NaTodaysBestLayerDX::MsgProc 0x1bb3c20.
-//	GET /v4/storybook/list (row 84, Story Book tab) and GET /v4/shop/storygacha/list (rows 85, 86) ->
-//	     an empty items array. stStoryBookBannerList::ParseJson 0x204f63c, stStoryGachaBannerList::ParseJson
-//	     0x204d4ac, SetTableData 0x204f8a4 and 0x201db3c, SetPaging 0x201de8c: a size of 0 builds a placeholder
-//	     row and never indexes the vector. Story gacha has no Cherry content.
+//	GET /v4/storybook/list (the Story Book tab) and GET /v4/shop/storygacha/list (the story gacha rows): since 2026-12-03
+//	     served by economy/storygacha.go from data/storygacha.json. An empty items array is still safe on the client:
+//	     stStoryBookBannerList::ParseJson 0x204f63c, stStoryGachaBannerList::ParseJson 0x204d4ac, SetTableData
+//	     0x204f8a4 and 0x201db3c, SetPaging 0x201de8c: a size of 0 builds a placeholder row and never indexes the vector.
 //	GET /v4/line/event/invite/validate (row 88) -> four asBool keys. ResLineEventFriendInviteValid 0x1a5b388
 //	     posts 11272; the popup's MsgProc stores validCountry, validAccount and validAgreement (not validEvent),
 //	     then InitUI sends GET /v4/line/event/invite/friend/list (the static init at 0x14ef780 maps
 //	     unk_3BE54F0 to that literal). The popup needs that second reply: an error there ends in
 //	     "An unexpected error" and a close (11277).
 const (
-	storyEmptyListBody      = `{"result":{"items":[]}}`
 	lineEventValidBody      = `{"result":{"validEvent":false,"validCountry":false,"validAccount":false,"validAgreement":false}}`
 	lineEventFriendListBody = `{"result":{"campaignURL":"","friends":[]}}`
 )

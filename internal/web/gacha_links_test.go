@@ -24,9 +24,10 @@ func TestGachaHomeRowLinks(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := map[string]string{
-		"goSomewhere(gachaDetail)":    strconv.FormatInt(economy.ActiveGacha().ID, 10),
-		"goSomewhere(gachaCatg)":      strconv.FormatInt(economy.ActiveGacha().Category.ID, 10),
-		"goSomewhere(gachaCatgNotap)": strconv.FormatInt(economy.ActiveGacha().Category.ID, 10),
+		"goSomewhere(gachaDetail)":      strconv.FormatInt(economy.ActiveGacha().ID, 10),
+		"goSomewhere(gachaCatg)":        strconv.FormatInt(economy.ActiveGacha().Category.ID, 10),
+		"goSomewhere(gachaCatgNotap)":   strconv.FormatInt(economy.ActiveGacha().Category.ID, 10),
+		"goSomewhere(storygachaDetail)": economy.StoryGachaLink(),
 	}
 	seen := map[string]bool{}
 	for _, row := range body.Result.HomeIconList {

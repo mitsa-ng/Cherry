@@ -259,3 +259,14 @@ var InteriorStandIns embed.FS
 //
 //go:embed fashionsets.json
 var FashionSetsJSON []byte
+
+// StoryGachaJSON is the Story Gacha: Cherry-made stories, their scenes, choices, prices and reward pools (economy/storygacha.go).
+//
+//go:embed storygacha.json
+var StoryGachaJSON []byte
+
+// StoryGachaArt is the Story Gacha picture set: Cherry-drawn scenes and banners, one PNG each, served at /cherry/storygacha/.
+// Rendered by scripts/render-storygacha.py (the SVG sources are in storygacha/src, not embedded).
+//
+//go:embed storygacha/*.png
+var StoryGachaArt embed.FS

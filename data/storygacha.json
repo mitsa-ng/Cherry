@@ -1,0 +1,161 @@
+{
+  "origin": "cherry",
+  "note": "Cherry-made Story Gacha: no original story survives in any archive, so the book, its steps, scenes, lines, choices, prices and reward pool are all Cherry's own (AGENTS, Operator-editable fabricated content). One story, \"The Lantern Moth Tea House\", written in Traditional Chinese (zh-Hant) and English (en); text is picked from the client's Accept-Language (zh-Hant, ja, ko, th, en) and any language without a text falls back to en, so ja, ko and th may be added per text. Pictures are Cherry-drawn (scripts/render-storygacha.py, data/storygacha/) and served at /cherry/storygacha/, never as original art. Ids sit in the Cherry block 1990000000-1990000999 and stay below 2^31 because the client reads them as 32-bit ints. Every pull costs Gems: price Gems for a step with choices (the client sends it back and the server checks it), secret_price for the secret step, which opens after secret_endings different endings. Reward pool codes are real Interior Shop items (the ones data/modelhouse.json already uses); weight is the odds within the normal or the secret pool.",
+  "stories": [
+    {
+      "id": 1990000001,
+      "book_color": "RED",
+      "title": {"zh-Hant": "燈蛾茶屋", "en": "The Lantern Moth Tea House"},
+      "desc": {"zh-Hant": "跟著發光的小燈，走進月光下的茶屋。", "en": "Follow a glowing little moth to a tea house under the moon."},
+      "banner": "banner-lantern-moth.png",
+      "bgm_item_code": "",
+      "price": 50,
+      "secret_price": 200,
+      "secret_endings": 2,
+      "steps": [
+        {
+          "id": 1990000011,
+          "scenes": [
+            {
+              "id": 1990000101,
+              "image": "scene-01-dusk-path.png",
+              "lines": [
+                {"text": {"zh-Hant": "黃昏的小徑上，一隻會發光的燈蛾輕輕停在你的肩上。", "en": "On the dusk path, a glowing lantern moth settles softly on your shoulder."}},
+                {"speaker": {"zh-Hant": "小燈", "en": "Lumi"}, "text": {"zh-Hant": "你好呀，旅人！我是小燈，我的翅膀可以把夜晚點亮。", "en": "Hello, traveler! I'm Lumi. My wings can light up the night."}},
+                {"player": true, "text": {"zh-Hant": "哇，你會發光耶！你要去哪裡呢？", "en": "Wow, you glow! Where are you headed?"}}
+              ]
+            },
+            {
+              "id": 1990000102,
+              "image": "scene-02-tea-house.png",
+              "lines": [
+                {"speaker": {"zh-Hant": "小燈", "en": "Lumi"}, "text": {"zh-Hant": "山坡下的茶屋今晚剛好開門，柚婆婆的蜂蜜小餅超好吃。", "en": "The tea house down the hill is open tonight. Granny Yuzu's honey buns are the best."}},
+                {"text": {"zh-Hant": "小小的茶屋亮著暖暖的燈，煙囪冒出白白的煙。", "en": "The little tea house glows warmly, and white smoke curls from its chimney."}},
+                {"player": true, "text": {"zh-Hant": "聽起來好棒……我該怎麼走呢？", "en": "That sounds lovely... which way should I go?"}}
+              ]
+            }
+          ],
+          "choices": [
+            {"id": 1990000201, "text": {"zh-Hant": "跟著小燈飛過發光的森林", "en": "Follow Lumi through the glowing wood"}, "next": 1990000012},
+            {"id": 1990000202, "text": {"zh-Hant": "直接去敲茶屋的門", "en": "Knock on the tea house door"}, "next": 1990000013}
+          ]
+        },
+        {
+          "id": 1990000012,
+          "scenes": [
+            {
+              "id": 1990000103,
+              "image": "scene-03-glow-wood.png",
+              "lines": [
+                {"text": {"zh-Hant": "森林裡的蘑菇一朵接一朵亮起來，像是為你鋪了一條小路。", "en": "One by one the mushrooms in the wood light up, as if laying out a path for you."}},
+                {"speaker": {"zh-Hant": "小燈", "en": "Lumi"}, "text": {"zh-Hant": "別踩到藍色的那朵，它怕癢！", "en": "Don't step on the blue one. It's ticklish!"}},
+                {"player": true, "text": {"zh-Hant": "哈哈，我會小心的。", "en": "Ha ha, I'll be careful."}}
+              ]
+            },
+            {
+              "id": 1990000104,
+              "image": "scene-04-moon-pond.png",
+              "lines": [
+                {"text": {"zh-Hant": "小徑的盡頭是一座月光池塘，水面漂著許多小小的紙燈籠。", "en": "The path ends at a moonlit pond, where small paper lanterns drift on the water."}},
+                {"speaker": {"zh-Hant": "小燈", "en": "Lumi"}, "text": {"zh-Hant": "這些燈籠都是大家寄給星星的心願。你也想放一盞嗎？", "en": "Each lantern is a wish sent to the stars. Would you like to float one too?"}}
+              ]
+            }
+          ],
+          "choices": [
+            {"id": 1990000203, "text": {"zh-Hant": "和小燈一起放一盞心願燈", "en": "Float a wish lantern with Lumi"}, "next": 1990000014},
+            {"id": 1990000204, "text": {"zh-Hant": "道謝後繼續爬上山坡", "en": "Say thanks and keep climbing the hill"}, "next": 1990000015}
+          ]
+        },
+        {
+          "id": 1990000013,
+          "scenes": [
+            {
+              "id": 1990000105,
+              "image": "scene-05-inside.png",
+              "lines": [
+                {"speaker": {"zh-Hant": "柚婆婆", "en": "Granny Yuzu"}, "text": {"zh-Hant": "哎呀，是客人！快進來，茶剛好煮開了。", "en": "Oh, a guest! Come in, the tea has just come to the boil."}},
+                {"player": true, "text": {"zh-Hant": "打擾了！這裡聞起來好香。", "en": "Sorry to drop in! It smells wonderful here."}},
+                {"text": {"zh-Hant": "木架上排滿了彩色的茶罐，窗外掛著一輪圓月。", "en": "Colourful tea jars line the wooden shelves, and a full moon hangs in the window."}}
+              ]
+            },
+            {
+              "id": 1990000106,
+              "image": "scene-06-porch-tea.png",
+              "lines": [
+                {"speaker": {"zh-Hant": "柚婆婆", "en": "Granny Yuzu"}, "text": {"zh-Hant": "來，嚐嚐蜂蜜小餅，配上熱茶最對味。", "en": "Here, try a honey bun. It goes best with hot tea."}},
+                {"speaker": {"zh-Hant": "小燈", "en": "Lumi"}, "text": {"zh-Hant": "柚婆婆，我也要我也要！", "en": "Granny Yuzu, me too, me too!"}},
+                {"text": {"zh-Hant": "你們在廊下分享了一個溫暖又安靜的夜晚。", "en": "Together on the porch you share a warm and quiet evening."}}
+              ]
+            }
+          ],
+          "choices": []
+        },
+        {
+          "id": 1990000014,
+          "scenes": [
+            {
+              "id": 1990000107,
+              "image": "scene-07-lanterns.png",
+              "lines": [
+                {"text": {"zh-Hant": "一盞盞燈籠升上夜空，和小燈的光融在一起。", "en": "Lantern after lantern rises into the night sky and blends with Lumi's glow."}},
+                {"speaker": {"zh-Hant": "小燈", "en": "Lumi"}, "text": {"zh-Hant": "看，星星收到心願了！", "en": "Look, the stars got your wish!"}},
+                {"player": true, "text": {"zh-Hant": "謝謝你，今晚的光我會好好記住。", "en": "Thank you. I'll remember tonight's light."}}
+              ]
+            }
+          ],
+          "choices": []
+        },
+        {
+          "id": 1990000015,
+          "scenes": [
+            {
+              "id": 1990000108,
+              "image": "scene-08-sunrise-hill.png",
+              "lines": [
+                {"text": {"zh-Hant": "天亮了，山坡上開滿了小花，茶屋的炊煙在遠處輕輕飄著。", "en": "Dawn breaks over a hillside of small flowers, and smoke from the tea house drifts in the distance."}},
+                {"speaker": {"zh-Hant": "小燈", "en": "Lumi"}, "text": {"zh-Hant": "新的一天開始囉，下次也要來找我玩！", "en": "A new day begins! Come and find me again soon!"}}
+              ]
+            }
+          ],
+          "choices": []
+        },
+        {
+          "id": 1990000016,
+          "secret": true,
+          "scenes": [
+            {
+              "id": 1990000109,
+              "image": "scene-09-star-window.png",
+              "lines": [
+                {"text": {"zh-Hant": "當你看過兩種不同的結局，窗外的星星忽然排成了小燈翅膀的形狀。", "en": "After you have seen two different endings, the stars outside the window arrange themselves into the shape of Lumi's wings."}},
+                {"speaker": {"zh-Hant": "柚婆婆", "en": "Granny Yuzu"}, "text": {"zh-Hant": "這是茶屋的祕密：只有走過不同路的人，才看得見。", "en": "This is the tea house's secret: only those who have walked different paths can see it."}}
+              ]
+            },
+            {
+              "id": 1990000110,
+              "image": "scene-10-wish-lantern.png",
+              "lines": [
+                {"speaker": {"zh-Hant": "小燈", "en": "Lumi"}, "text": {"zh-Hant": "閉上眼睛，許一個願吧，我會替你把它送到最亮的那顆星。", "en": "Close your eyes and make a wish. I'll carry it to the brightest star."}},
+                {"player": true, "text": {"zh-Hant": "我希望每一個夜晚，都有這樣的溫暖。", "en": "I hope every night can be this warm."}},
+                {"text": {"zh-Hant": "願望燈慢慢升起，你的心裡也亮了起來。", "en": "The wish lantern slowly rises, and something lights up inside you too."}}
+              ]
+            }
+          ],
+          "choices": [
+            {"id": 1990000205, "text": {"zh-Hant": "閉上眼睛，許下願望", "en": "Close your eyes and make a wish"}, "next": 0}
+          ]
+        }
+      ],
+      "pool": [
+        {"code": "RUPL0004M", "weight": 20},
+        {"code": "RUPL0005J", "weight": 20},
+        {"code": "RUPL00055", "weight": 20},
+        {"code": "RUFD000BH", "weight": 15},
+        {"code": "RUTA0004S", "weight": 15},
+        {"code": "RUCH0011X", "weight": 10},
+        {"code": "RUWI00033", "weight": 50, "secret": true},
+        {"code": "RUCH0011Y", "weight": 50, "secret": true}
+      ]
+    }
+  ]
+}

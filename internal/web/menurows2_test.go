@@ -56,16 +56,16 @@ func todaysPostIDs(t *testing.T, target string) []string {
 	return ids
 }
 
-// TestStoryListsEmptyBodies: the Story Book tab and both story gacha lists answer an empty items array (no content).
-func TestStoryListsEmptyBodies(t *testing.T) {
-	for _, path := range []string{"/v4/storybook/list", "/v4/shop/storygacha/list"} {
-		rec := serve(t, http.MethodGet, path)
-		if rec.Code != http.StatusOK || rec.Body.String() != `{"result":{"items":[]}}` {
-			t.Fatalf("%s: status %d body %s", path, rec.Code, rec.Body)
-		}
-		if rows := todaysRows(t, rec.Body.Bytes()); len(rows) != 0 {
-			t.Fatalf("%s: %d rows, want 0", path, len(rows))
-		}
+// TestStoryListsServed: without a session the Story Book tab is an empty items array (nothing played yet, a placeholder
+// row on the client) and the shop list holds the Cherry story banner (economy/storygacha_test.go checks the shapes).
+func TestStoryListsServed(t *testing.T) {
+	rec := serve(t, http.MethodGet, "/v4/storybook/list")
+	if rec.Code != http.StatusOK || rec.Body.String() != `{"result":{"items":[]}}` {
+		t.Fatalf("storybook/list: status %d body %s", rec.Code, rec.Body)
+	}
+	rec = serve(t, http.MethodGet, "/v4/shop/storygacha/list")
+	if rec.Code != http.StatusOK || len(todaysRows(t, rec.Body.Bytes())) != len(economy.ActiveStoryGacha().Stories) {
+		t.Fatalf("shop/storygacha/list: status %d body %s", rec.Code, rec.Body)
 	}
 }
 

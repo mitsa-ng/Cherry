@@ -9,8 +9,8 @@ import (
 // TestAvatarChatMenuRowAndBadge: the home menu has a 1:1 chat row (label Chat, the messages picture), and CHAT in
 // badge/infos is 0 without a session (the count itself is the talk list's, tested in lpn).
 func TestAvatarChatMenuRowAndBadge(t *testing.T) {
-	if n := len(homeLinks); n != 56 {
-		t.Fatalf("home menu has %d rows, want 56", n)
+	if n := len(homeLinks); n != 59 {
+		t.Fatalf("home menu has %d rows, want 59", n)
 	}
 	if row, ok := homeRowOf("goSomewhere(avatarChat)"); !ok || row.Name != "Chat" || row.Image != "cherry/menu/messages.png" {
 		t.Fatalf("chat row = %+v (found %t)", row, ok)
