@@ -13,6 +13,7 @@ import (
 	"unicode/utf8"
 
 	"cherry/internal/economy"
+	"cherry/internal/i18n"
 	"cherry/internal/store"
 )
 
@@ -228,7 +229,7 @@ func chatReplyFrame(txn uint64, rep tcReply) ([]byte, error) {
 func themeChatCall(cmd int64, payload json.RawMessage, aid uint64, bound bool) (tcReply, error) {
 	switch cmd {
 	case tcCatgList:
-		return loungeCatgList(), nil
+		return loungeCatgList(i18n.AccountLang(strconv.FormatUint(aid, 10))), nil
 	case tcRoomList:
 		var p struct {
 			CatgID *int64 `json:"catgId"`
@@ -236,7 +237,7 @@ func themeChatCall(cmd int64, payload json.RawMessage, aid uint64, bound bool) (
 		if err := json.Unmarshal(payload, &p); err != nil || p.CatgID == nil {
 			return tcReply{}, errThemeChatPayload
 		}
-		return loungeRoomList(*p.CatgID), nil
+		return loungeRoomList(*p.CatgID, i18n.AccountLang(strconv.FormatUint(aid, 10))), nil
 	case tcJoin:
 		var p struct {
 			RoomID *int64 `json:"roomId"`
@@ -376,7 +377,7 @@ func themeChatUnbound(aids []uint64, logger *log.Logger) {
 }
 
 // loungeCatgList is the category list (1101): the one category, with the members of all its rooms.
-func loungeCatgList() tcReply {
+func loungeCatgList(lang string) tcReply {
 	l := economy.ActiveLounge()
 	loungeMu.Lock()
 	cnt := 0
@@ -386,12 +387,12 @@ func loungeCatgList() tcReply {
 		}
 	}
 	loungeMu.Unlock()
-	return tcReply{result: map[string]any{"catgList": []tcCatgRow{{CatgID: l.CatgID, CatgName: l.CatgName, OnlineMemberCnt: cnt}}}}
+	return tcReply{result: map[string]any{"catgList": []tcCatgRow{{CatgID: l.CatgID, CatgName: i18n.Text(lang, l.CatgName), OnlineMemberCnt: cnt}}}}
 }
 
 // loungeRowLocked is the list row of one room (under loungeMu).
-func loungeRowLocked(l *economy.Lounge, rd economy.LoungeRoom) tcRoomRow {
-	row := tcRoomRow{RoomID: rd.RoomID, CatgID: l.CatgID, CatgName: l.CatgName, RoomName: rd.RoomName, LimitMemberCnt: rd.LimitMemberCnt}
+func loungeRowLocked(l *economy.Lounge, rd economy.LoungeRoom, lang string) tcRoomRow {
+	row := tcRoomRow{RoomID: rd.RoomID, CatgID: l.CatgID, CatgName: i18n.Text(lang, l.CatgName), RoomName: i18n.Text(lang, rd.RoomName), LimitMemberCnt: rd.LimitMemberCnt}
 	if r := loungeRooms[rd.RoomID]; r != nil {
 		row.OnlineMemberCnt = len(r.members)
 		if n := len(r.msgs); n > 0 {
@@ -403,13 +404,13 @@ func loungeRowLocked(l *economy.Lounge, rd economy.LoungeRoom) tcRoomRow {
 
 // loungeRoomList is the room list (1003) of a category. catgId 0 is the hot list: the same rooms, busiest first. Any other
 // unknown id lists nothing; the client's text for an error there would read as a fault.
-func loungeRoomList(catgID int64) tcReply {
+func loungeRoomList(catgID int64, lang string) tcReply {
 	l := economy.ActiveLounge()
 	rows := []tcRoomRow{}
 	if catgID == l.CatgID || catgID == 0 {
 		loungeMu.Lock()
 		for _, rd := range l.Rooms {
-			rows = append(rows, loungeRowLocked(l, rd))
+			rows = append(rows, loungeRowLocked(l, rd, lang))
 		}
 		loungeMu.Unlock()
 		if catgID == 0 {

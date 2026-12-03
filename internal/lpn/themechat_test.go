@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"cherry/internal/economy"
+	"cherry/internal/i18n"
 	"cherry/internal/store"
 )
 
@@ -470,11 +471,11 @@ func TestThemeChatHotListSortsByCount(t *testing.T) {
 	loungeRoomLocked(last).members = []loungeMember{{aid: 8100, nickname: "a"}, {aid: 8101, nickname: "b"}}
 	loungeMu.Unlock()
 
-	hot := loungeRoomList(0).result.(map[string]any)["roomList"].([]tcRoomRow)
+	hot := loungeRoomList(0, "").result.(map[string]any)["roomList"].([]tcRoomRow)
 	if hot[0].RoomID != last || hot[0].OnlineMemberCnt != 2 {
 		t.Fatalf("hot list starts with room %d (%d online), want room %d with 2", hot[0].RoomID, hot[0].OnlineMemberCnt, last)
 	}
-	plain := loungeRoomList(cat.CatgID).result.(map[string]any)["roomList"].([]tcRoomRow)
+	plain := loungeRoomList(cat.CatgID, "").result.(map[string]any)["roomList"].([]tcRoomRow)
 	if plain[0].RoomID != cat.Rooms[0].RoomID {
 		t.Fatalf("category list starts with room %d, want the data order", plain[0].RoomID)
 	}
@@ -551,5 +552,17 @@ func TestThemeChatStickerKeys(t *testing.T) {
 	defer loungeMu.Unlock()
 	if last := loungeRooms[room].lastSn; last != 8 {
 		t.Fatalf("lastSn = %d after 8 accepted stickers, want 8", last)
+	}
+}
+
+// TestLoungeNamesInTheAccountLanguage: the category and room names follow the account's game language.
+func TestLoungeNamesInTheAccountLanguage(t *testing.T) {
+	cat := loungeCatgList("zh-Hant").result.(map[string]any)["catgList"].([]tcCatgRow)
+	if len(cat) != 1 || cat[0].CatgName != i18n.Text("zh-Hant", economy.ActiveLounge().CatgName) || cat[0].CatgName == economy.ActiveLounge().CatgName {
+		t.Fatalf("zh-Hant category = %+v", cat)
+	}
+	rooms := loungeRoomList(cat[0].CatgID, "zh-Hant").result.(map[string]any)["roomList"].([]tcRoomRow)
+	if len(rooms) == 0 || rooms[0].RoomName == economy.ActiveLounge().Rooms[0].RoomName {
+		t.Fatalf("zh-Hant rooms = %+v", rooms)
 	}
 }
