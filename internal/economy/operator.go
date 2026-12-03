@@ -15,7 +15,7 @@ func LoadOperatorData() error {
 	for _, load := range []func() error{
 		pricesFile.Load, gachaFile.Load, gatheringFile.Load, fishingFile.Load, fishbossFile.Load,
 		calendarsFile.Load, exchangeFile.Load, rewardsFile.Load, atelierFile.Load, racingFile.Load, rideShopFile.Load,
-		gardensFile.Load, modelHouseFile.Load, cherryTipsFile.Load, remodelFile.Load, butlersFile.Load, dyesFile.Load,
+		gardensFile.Load, modelHouseFile.Load, fashionSetsFile.Load, cherryTipsFile.Load, remodelFile.Load, butlersFile.Load, dyesFile.Load,
 		spinFile.Load, loungeFile.Load, circleFile.Load, loadCircleBook, treasureFile.Load, petsFile.Load, stylingFile.Load,
 		popupsFile.Load, newsFile.Load, bannedWordsFile.Load, friendsFile.Load, officialFile.Load,
 	} {

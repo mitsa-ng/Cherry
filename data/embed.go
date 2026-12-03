@@ -254,3 +254,8 @@ var TextI18nJSON []byte
 //
 //go:embed interiorstandins/*.png
 var InteriorStandIns embed.FS
+
+// FashionSetsJSON is the Fashion Shop SET tab: Cherry-made clothing sets, their elements and prices (economy/fashionsets.go).
+//
+//go:embed fashionsets.json
+var FashionSetsJSON []byte

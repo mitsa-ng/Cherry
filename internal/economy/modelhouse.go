@@ -244,10 +244,22 @@ type modelHouseBuyReq struct {
 	} `json:"items"`
 }
 
-// handleModelHouseBuy serves POST purchase/set/buy. The server price is authoritative: the client's price must
+// setOffer is one set purchase, room or fashion: the server's side of purchase/set/buy. begin runs under the account
+// lock before any spend (an error code refuses the buy, an error is a 500); grant runs after the spend and returns
+// the granted element codes for the reply. Both kinds share the price, element, Gem and ledger handling in buySet.
+type setOffer struct {
+	ledger   string
+	price    int64
+	elements []string
+	begin    func(acc *store.Account) (errCode string, err error)
+	grant    func(acc *store.Account) []string
+}
+
+// handleModelHouseBuy serves POST purchase/set/buy for both set shops: a GUCS code is a Fashion Shop set
+// (fashionsets.go), anything else a Model House set. The server price is authoritative: the client's price must
 // equal the set's price, the client's element list must equal the set's, and only Gems are taken (Cash refused).
-// Every element is granted, including ones the player already owns, as the Interior Shop grants furniture bought
-// twice; the price is not reduced for owned pieces because the client shows one fixed price for the set.
+// Every room element is granted, including ones the player already owns, as the Interior Shop grants furniture
+// bought twice; the price is not reduced for owned pieces because the client shows one fixed price for the set.
 func handleModelHouseBuy(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		httpx.ServeNotFound(w)
@@ -262,6 +274,10 @@ func handleModelHouseBuy(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteJSON(w, http.StatusBadRequest, httpx.BadRequestBody)
 		return
 	}
+	if strings.HasPrefix(req.SetItemCode, fashionSetCodePrefix) {
+		fashionSetBuy(w, r, raw, req)
+		return
+	}
 	served := servedModelHouseSets(NowFunc())
 	i := slices.IndexFunc(served, func(s ModelHouseSet) bool { return s.Code == req.SetItemCode })
 	if i < 0 {
@@ -269,11 +285,36 @@ func handleModelHouseBuy(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s := served[i]
-	if req.ItemType != "ROOM" || req.CoinUnit != "GEM" {
-		shopError(w, r, raw, errUnknown, "room sets for Gems only")
+	if req.ItemType != "ROOM" {
+		shopError(w, r, raw, errUnknown, "room sets only")
 		return
 	}
-	if cp, ok := lenientInt(req.Price); !ok || cp != s.Price {
+	buySet(w, r, raw, req, setOffer{
+		ledger: "modelhouse:set:" + s.Code, price: s.Price, elements: s.Elements,
+		begin: func(acc *store.Account) (string, error) { return "", room.EnsureRoomLocked(acc) },
+		grant: func(acc *store.Account) []string {
+			items := slices.Clone(acc.RoomItems)
+			seq := max(acc.NextRoomSeq, store.FirstRoomSeq)
+			for _, it := range items {
+				seq = max(seq, it.Seq+1)
+			}
+			for _, code := range s.Elements {
+				items = append(items, store.RoomItem{Seq: seq, Cd: code})
+				seq++
+			}
+			acc.RoomItems, acc.NextRoomSeq = items, seq
+			return s.Elements
+		},
+	})
+}
+
+// buySet checks the client's copy against the offer, then spends and grants in one save: all or nothing.
+func buySet(w http.ResponseWriter, r *http.Request, raw []byte, req modelHouseBuyReq, o setOffer) {
+	if req.CoinUnit != "GEM" {
+		shopError(w, r, raw, errUnknown, "sets for Gems only")
+		return
+	}
+	if cp, ok := lenientInt(req.Price); !ok || cp != o.price {
 		shopError(w, r, raw, errUpdated, "shop updated")
 		return
 	}
@@ -281,7 +322,7 @@ func handleModelHouseBuy(w http.ResponseWriter, r *http.Request) {
 	for _, it := range req.Items {
 		codes = append(codes, it.ItemCode)
 	}
-	if !slices.Equal(codes, s.Elements) {
+	if !slices.Equal(codes, o.elements) {
 		shopError(w, r, raw, errUnknown, "set elements changed")
 		return
 	}
@@ -293,33 +334,29 @@ func handleModelHouseBuy(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteJSON(w, http.StatusNotFound, httpx.UnknownSessionBody)
 		return
 	}
-	if err := room.EnsureRoomLocked(acc); err != nil {
+	errCode, err := o.begin(acc)
+	if err != nil {
 		httpx.WriteJSON(w, http.StatusInternalServerError, httpx.SaveFailedBody)
 		return
 	}
+	if errCode != "" {
+		shopError(w, r, raw, errCode, "set refused")
+		return
+	}
 	previous := *acc
-	lines, err := store.SpendLocked(acc, store.LedgerDeltas{Gems: -s.Price}, "modelhouse:set:"+s.Code)
+	lines, err := store.SpendLocked(acc, store.LedgerDeltas{Gems: -o.price}, o.ledger)
 	if err != nil {
 		shopError(w, r, raw, errNoMoney, "insufficient balance")
 		return
 	}
-	items := slices.Clone(acc.RoomItems)
-	seq := max(acc.NextRoomSeq, store.FirstRoomSeq)
-	for _, it := range items {
-		seq = max(seq, it.Seq+1)
-	}
-	for _, code := range s.Elements {
-		items = append(items, store.RoomItem{Seq: seq, Cd: code})
-		seq++
-	}
-	acc.RoomItems, acc.NextRoomSeq = items, seq
+	granted := o.grant(acc)
 	if err := store.SaveLocked(lines, acc); err != nil {
 		*acc = previous
 		httpx.WriteJSON(w, http.StatusInternalServerError, httpx.SaveFailedBody)
 		return
 	}
 	body, _ := json.Marshal(map[string]any{"result": map[string]any{
-		"balance": acc.Gems, "resultCode": 0, "buyItems": s.Elements}})
+		"balance": acc.Gems, "resultCode": 0, "buyItems": granted}})
 	httpx.WriteJSON(w, http.StatusOK, string(body))
 }
 

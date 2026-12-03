@@ -1,0 +1,294 @@
+{
+  "origin": "cherry",
+  "note": "Cherry-made Fashion Shop SET tab sets (AGENTS, Operator-editable fabricated content). No original SET list survives in the game archives, so every set code, name and price is Cherry's own; the elements are real CU clothing the Fashion Shop sells (normal grade, so table prices). Sets are grouped by colour family as the gacha split is (measured colour of the dp thumbnails); the catalogue is not gendered, so each set suits male and female avatars. Price rule: the sum of the elements' table Gem prices (prices.json clothing_prices) less 15 percent, in whole Gems. An element the player already owns is not granted again and the price stays the same (economy/fashionsets.go).",
+  "sets": [
+    {
+      "code": "GUCS00001",
+      "names": {
+        "en": "Sweet Pink Dress Set",
+        "zh-Hant": "粉嫩甜心 洋裝套組",
+        "ja": "スイートピンク ワンピースセット",
+        "ko": "스위트 핑크 원피스 세트",
+        "th": "สวีทพิงก์ ชุดเดรส"
+      },
+      "elements": ["CUHA000AH", "CUON00050", "CUSH0005X", "CUAH000CB"],
+      "price": 586
+    },
+    {
+      "code": "GUCS00002",
+      "names": {
+        "en": "Pure White Dress Set",
+        "zh-Hant": "純白典雅 洋裝套組",
+        "ja": "ピュアホワイト ワンピースセット",
+        "ko": "퓨어 화이트 원피스 세트",
+        "th": "เพียวไวท์ ชุดเดรส"
+      },
+      "elements": ["CUHA000CN", "CUON00058", "CUSH0007Y", "CUAH000B1"],
+      "price": 586
+    },
+    {
+      "code": "GUCS00003",
+      "names": {
+        "en": "Ocean Blue Dress Set",
+        "zh-Hant": "海洋清新 洋裝套組",
+        "ja": "オーシャンブルー ワンピースセット",
+        "ko": "오션 블루 원피스 세트",
+        "th": "โอเชียนบลู ชุดเดรส"
+      },
+      "elements": ["CUHA0014C", "CUON0006N", "CUSH0008E", "CUAH000C5"],
+      "price": 586
+    },
+    {
+      "code": "GUCS00004",
+      "names": {
+        "en": "Midnight Dress Set",
+        "zh-Hant": "暗夜酷黑 洋裝套組",
+        "ja": "ミッドナイト ワンピースセット",
+        "ko": "미드나이트 원피스 세트",
+        "th": "มิดไนท์ ชุดเดรส"
+      },
+      "elements": ["CUHA0001Q", "CUON0004G", "CUSH00055", "CUAH000AZ"],
+      "price": 586
+    },
+    {
+      "code": "GUCS00005",
+      "names": {
+        "en": "Crimson Dress Set",
+        "zh-Hant": "熱情緋紅 洋裝套組",
+        "ja": "クリムゾン ワンピースセット",
+        "ko": "크림슨 원피스 세트",
+        "th": "คริมสัน ชุดเดรส"
+      },
+      "elements": ["CUHA000BT", "CUON0004U", "CUSH0007U", "CUAH000DD"],
+      "price": 586
+    },
+    {
+      "code": "GUCS00006",
+      "names": {
+        "en": "Sunset Orange Dress Set",
+        "zh-Hant": "夕陽橘 洋裝套組",
+        "ja": "サンセットオレンジ ワンピースセット",
+        "ko": "선셋 오렌지 원피스 세트",
+        "th": "ซันเซ็ตออเรนจ์ ชุดเดรส"
+      },
+      "elements": ["CUHA00057", "CUON0004V", "CUSH0005Z", "CUAH000B6"],
+      "price": 586
+    },
+    {
+      "code": "GUCS00007",
+      "names": {
+        "en": "Violet Dress Set",
+        "zh-Hant": "紫羅蘭 洋裝套組",
+        "ja": "バイオレット ワンピースセット",
+        "ko": "바이올렛 원피스 세트",
+        "th": "ไวโอเล็ต ชุดเดรส"
+      },
+      "elements": ["CUHA000IS", "CUON000XY", "CUSH000PL", "CUAH000CQ"],
+      "price": 586
+    },
+    {
+      "code": "GUCS00008",
+      "names": {
+        "en": "Forest Green Dress Set",
+        "zh-Hant": "森林綠 洋裝套組",
+        "ja": "フォレストグリーン ワンピースセット",
+        "ko": "포레스트 그린 원피스 세트",
+        "th": "ฟอเรสต์กรีน ชุดเดรส"
+      },
+      "elements": ["CUON000CC", "CUSH000LC", "CUAH000F5"],
+      "price": 416
+    },
+    {
+      "code": "GUCS00009",
+      "names": {
+        "en": "Lemon Yellow Dress Set",
+        "zh-Hant": "檸檬黃 洋裝套組",
+        "ja": "レモンイエロー ワンピースセット",
+        "ko": "레몬 옐로 원피스 세트",
+        "th": "เลมอนเยลโลว์ ชุดเดรส"
+      },
+      "elements": ["CUHA00003", "CUON0018J", "CUSH000ZW", "CUAH000C7"],
+      "price": 586
+    },
+    {
+      "code": "GUCS00010",
+      "names": {
+        "en": "Rainbow Dress Set",
+        "zh-Hant": "繽紛彩虹 洋裝套組",
+        "ja": "レインボー ワンピースセット",
+        "ko": "레인보우 원피스 세트",
+        "th": "เรนโบว์ ชุดเดรส"
+      },
+      "elements": ["CUON000D0", "CUSH000LO", "CUAH000CE"],
+      "price": 416
+    },
+    {
+      "code": "GUCS00011",
+      "names": {
+        "en": "Sweet Pink Dress Set II",
+        "zh-Hant": "粉嫩甜心 洋裝套組 II",
+        "ja": "スイートピンク ワンピースセット II",
+        "ko": "스위트 핑크 원피스 세트 II",
+        "th": "สวีทพิงก์ ชุดเดรส II"
+      },
+      "elements": ["CUON0006M", "CUSH00077", "CUAH000FA"],
+      "price": 416
+    },
+    {
+      "code": "GUCS00012",
+      "names": {
+        "en": "Pure White Dress Set II",
+        "zh-Hant": "純白典雅 洋裝套組 II",
+        "ja": "ピュアホワイト ワンピースセット II",
+        "ko": "퓨어 화이트 원피스 세트 II",
+        "th": "เพียวไวท์ ชุดเดรส II"
+      },
+      "elements": ["CUON0006Z", "CUSH0008O", "CUAH000BC"],
+      "price": 416
+    },
+    {
+      "code": "GUCS00013",
+      "names": {
+        "en": "Midnight Casual Set",
+        "zh-Hant": "暗夜酷黑 休閒套組",
+        "ja": "ミッドナイト カジュアルセット",
+        "ko": "미드나이트 캐주얼 세트",
+        "th": "มิดไนท์ ชุดแคชชวล"
+      },
+      "elements": ["CUHA0001T", "CUTO0007E", "CUPA0004Q", "CUSH00059", "CUAH000B0"],
+      "price": 629
+    },
+    {
+      "code": "GUCS00014",
+      "names": {
+        "en": "Ocean Blue Casual Set",
+        "zh-Hant": "海洋清新 休閒套組",
+        "ja": "オーシャンブルー カジュアルセット",
+        "ko": "오션 블루 캐주얼 세트",
+        "th": "โอเชียนบลู ชุดแคชชวล"
+      },
+      "elements": ["CUHA00152", "CUTO000HG", "CUPA00051", "CUSH0009A", "CUAH000FD"],
+      "price": 629
+    },
+    {
+      "code": "GUCS00015",
+      "names": {
+        "en": "Pure White Casual Set",
+        "zh-Hant": "純白典雅 休閒套組",
+        "ja": "ピュアホワイト カジュアルセット",
+        "ko": "퓨어 화이트 캐주얼 세트",
+        "th": "เพียวไวท์ ชุดแคชชวล"
+      },
+      "elements": ["CUHA000DW", "CUTO00093", "CUPA00063", "CUSH00098", "CUAH000CC"],
+      "price": 629
+    },
+    {
+      "code": "GUCS00016",
+      "names": {
+        "en": "Sweet Pink Casual Set",
+        "zh-Hant": "粉嫩甜心 休閒套組",
+        "ja": "スイートピンク カジュアルセット",
+        "ko": "스위트 핑크 캐주얼 세트",
+        "th": "สวีทพิงก์ ชุดแคชชวล"
+      },
+      "elements": ["CUHA000B5", "CUTO0006Q", "CUPA00068", "CUSH00089", "CUAH000FB"],
+      "price": 629
+    },
+    {
+      "code": "GUCS00017",
+      "names": {
+        "en": "Crimson Casual Set",
+        "zh-Hant": "熱情緋紅 休閒套組",
+        "ja": "クリムゾン カジュアルセット",
+        "ko": "크림슨 캐주얼 세트",
+        "th": "คริมสัน ชุดแคชชวล"
+      },
+      "elements": ["CUHA000CB", "CUTO000A8", "CUPA000B7", "CUSH0008H", "CUAH000F9"],
+      "price": 629
+    },
+    {
+      "code": "GUCS00018",
+      "names": {
+        "en": "Sunset Orange Casual Set",
+        "zh-Hant": "夕陽橘 休閒套組",
+        "ja": "サンセットオレンジ カジュアルセット",
+        "ko": "선셋 오렌지 캐주얼 세트",
+        "th": "ซันเซ็ตออเรนจ์ ชุดแคชชวล"
+      },
+      "elements": ["CUHA000AE", "CUTO000BV", "CUPA00064", "CUSH00066", "CUAH000BD"],
+      "price": 629
+    },
+    {
+      "code": "GUCS00019",
+      "names": {
+        "en": "Chestnut Casual Set",
+        "zh-Hant": "栗子棕 休閒套組",
+        "ja": "チェスナット カジュアルセット",
+        "ko": "체스트넛 캐주얼 세트",
+        "th": "เชสต์นัต ชุดแคชชวล"
+      },
+      "elements": ["CUHA00001", "CUTO000IO", "CUPA00091", "CUSH0005J", "CUAH000IH"],
+      "price": 629
+    },
+    {
+      "code": "GUCS00020",
+      "names": {
+        "en": "Midnight Casual Set II",
+        "zh-Hant": "暗夜酷黑 休閒套組 II",
+        "ja": "ミッドナイト カジュアルセット II",
+        "ko": "미드나이트 캐주얼 세트 II",
+        "th": "มิดไนท์ ชุดแคชชวล II"
+      },
+      "elements": ["CUTO0007W", "CUPA0004W", "CUSH0005B", "CUAH000B5"],
+      "price": 459
+    },
+    {
+      "code": "GUCS00021",
+      "names": {
+        "en": "Pure White Casual Set II",
+        "zh-Hant": "純白典雅 休閒套組 II",
+        "ja": "ピュアホワイト カジュアルセット II",
+        "ko": "퓨어 화이트 캐주얼 세트 II",
+        "th": "เพียวไวท์ ชุดแคชชวล II"
+      },
+      "elements": ["CUTO00094", "CUPA000DF", "CUSH0009Q", "CUAH000DC"],
+      "price": 459
+    },
+    {
+      "code": "GUCS00022",
+      "names": {
+        "en": "Ocean Blue Casual Set II",
+        "zh-Hant": "海洋清新 休閒套組 II",
+        "ja": "オーシャンブルー カジュアルセット II",
+        "ko": "오션 블루 캐주얼 세트 II",
+        "th": "โอเชียนบลู ชุดแคชชวล II"
+      },
+      "elements": ["CUTO000KI", "CUPA0006B", "CUSH0009K", "CUAH000JS"],
+      "price": 459
+    },
+    {
+      "code": "GUCS00023",
+      "names": {
+        "en": "Sweet Pink Casual Set II",
+        "zh-Hant": "粉嫩甜心 休閒套組 II",
+        "ja": "スイートピンク カジュアルセット II",
+        "ko": "스위트 핑크 캐주얼 세트 II",
+        "th": "สวีทพิงก์ ชุดแคชชวล II"
+      },
+      "elements": ["CUTO0009U", "CUPA000CI", "CUSH0008B", "CUAH000FU"],
+      "price": 459
+    },
+    {
+      "code": "GUCS00024",
+      "names": {
+        "en": "Crimson Casual Set II",
+        "zh-Hant": "熱情緋紅 休閒套組 II",
+        "ja": "クリムゾン カジュアルセット II",
+        "ko": "크림슨 캐주얼 세트 II",
+        "th": "คริมสัน ชุดแคชชวล II"
+      },
+      "elements": ["CUTO000IA", "CUPA000BO", "CUSH0008U", "CUAH000GZ"],
+      "price": 459
+    }
+  ]
+}

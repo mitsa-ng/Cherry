@@ -94,6 +94,7 @@ func TestShopCatalogShapes(t *testing.T) {
 	if _, ok := row["itemID"]; !ok {
 		t.Error("fashion row lacks itemID")
 	}
+	// SET is empty here only because this fixture sells none of the default sets' clothing (economy TestFashionSetList covers the full tab).
 	for _, cat := range []string{"SET", "all", "APTRN", "ADRESS", "BOGUS", "UNKNOWN"} {
 		if got := shopItems(t, "/v4/shop/fashion/itemlist/"+cat); len(got) != 0 {
 			t.Errorf("%s = %v, want empty array", cat, got)

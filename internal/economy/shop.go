@@ -568,6 +568,10 @@ func handleShopList(kind byte) http.HandlerFunc {
 		var rows []map[string]any
 		switch kind {
 		case kindFashion:
+			if cat == "SET" { // Cherry-made clothing sets (fashionsets.go)
+				httpx.WriteJSON(w, http.StatusOK, itemsBody(fashionSetRows(r, now)))
+				return
+			}
 			prefix, slots := fashionSlots(cat)
 			animal := requesterAnimal(r) // the M and F tabs carry human hair: an animal sees none of it
 			for _, it := range c.fashion {
