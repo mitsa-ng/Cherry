@@ -3,10 +3,12 @@ package lpn
 import (
 	"encoding/json"
 	"net"
+	"strings"
 	"testing"
 	"time"
 
 	"cherry/internal/economy"
+	"cherry/internal/i18n"
 	"cherry/internal/store"
 	"cherry/internal/testutil"
 )
@@ -159,6 +161,25 @@ func TestBroadcastBannerAndMaintPopup(t *testing.T) {
 	}
 	if res := <-done; res.sent != 2 || res.failed != 0 {
 		t.Fatalf("BroadcastMaintPopup = (%d, %d), want (2, 0)", res.sent, res.failed)
+	}
+
+	// Each player reads the popup in their own language; a language without a text gets the English one.
+	i18n.SetAccountLang("9801", "zh-Hant")
+	i18n.SetAccountLang("9802", "th")
+	t.Cleanup(func() { i18n.SetAccountLang("9801", ""); i18n.SetAccountLang("9802", "") })
+	done = make(chan counts, 1)
+	go func() {
+		s, f := BroadcastMaintPopupLang(map[string]string{"": "Updating", "zh-Hant": "更新中"}, dur)
+		done <- counts{s, f}
+	}()
+	for i, m := range readBoth() {
+		want := []string{"更新中", "Updating"}[i]
+		if !strings.Contains(string(m.payload), `"en":"`+want+`"`) {
+			t.Fatalf("session %d payload %s, want the message %q", i, m.payload, want)
+		}
+	}
+	if res := <-done; res.sent != 2 || res.failed != 0 {
+		t.Fatalf("BroadcastMaintPopupLang = (%d, %d), want (2, 0)", res.sent, res.failed)
 	}
 
 	// Closing one pipe reports sent=1, failed=1.

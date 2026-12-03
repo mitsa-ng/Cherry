@@ -360,8 +360,16 @@ func main() {
 // on against a server that is going away. Their sign-in is kept: reopening the game after the restart signs them back in.
 // restartPopupWindow is the maintenance window the push names; restartNoticeLead is how long the connections stay open
 // after it, so the popup shows before the drop.
+// restartPopup holds one language per player (lpn.BroadcastMaintPopupLang): two languages in one text wrapped mid-word.
+var restartPopup = map[string]string{
+	"":        "The server is updating. Please reopen the game in a minute.",
+	"zh-Hant": "伺服器更新中，請稍後重新開啟遊戲。",
+	"ja":      "サーバーを更新しています。1分ほどしてからゲームを再起動してください。",
+	"ko":      "서버를 업데이트하고 있습니다. 잠시 후 게임을 다시 실행해 주세요.",
+	"th":      "เซิร์ฟเวอร์กำลังอัปเดต โปรดเปิดเกมใหม่อีกครั้งในอีกสักครู่",
+}
+
 const (
-	restartPopup       = "The server is updating. Please reopen the game in a minute.\n伺服器更新中，請稍後重新開啟遊戲。"
 	restartPopupWindow = 2 * time.Minute // the client keeps the popup up until the window ends, even after a reopen (Simulator 2026-12-03); a deploy restart takes ~45 s
 	restartNoticeLead  = 5 * time.Second
 )
@@ -375,7 +383,7 @@ func announceRestart(logger *log.Logger) {
 	if n == 0 {
 		return
 	}
-	go lpn.BroadcastMaintPopup(restartPopup, restartPopupWindow)
+	go lpn.BroadcastMaintPopupLang(restartPopup, restartPopupWindow)
 	logger.Printf("cherry: maintenance popup going to %d sessions; shutting down in %s", n, restartNoticeLead)
 	time.Sleep(restartNoticeLead)
 }

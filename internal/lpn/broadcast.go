@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"cherry/internal/economy"
+	"cherry/internal/i18n"
 	"cherry/internal/store"
 )
 
@@ -109,33 +110,47 @@ func BroadcastBanner(message string) (sent, failed int) {
 // displayType "POPUP", NaScheduleErrPopup) to every live :10123 session except
 // accounts on the maintenance whitelist.
 func BroadcastMaintPopup(message string, duration time.Duration) (sent, failed int) {
-	if strings.TrimSpace(message) == "" || duration <= 0 {
+	return BroadcastMaintPopupLang(map[string]string{"": message}, duration)
+}
+
+// BroadcastMaintPopupLang is BroadcastMaintPopup with the message in each game language (i18n.AccountLang keys, ""
+// for English and any language without one): each player reads the popup in the language their client last named.
+func BroadcastMaintPopupLang(messages map[string]string, duration time.Duration) (sent, failed int) {
+	if strings.TrimSpace(messages[""]) == "" || duration <= 0 {
 		return 0, 0
 	}
 	now := economy.NowFunc()
 	startMs := now.Add(-time.Minute).UnixMilli()
 	endMs := now.Add(duration).UnixMilli()
-	payload, err := json.Marshal(maintPushPayload{
-		Catg:  "maint",
-		MsgID: strconv.FormatInt(now.UnixMilli(), 10),
-		Params: maintPushParams{
-			Seq:         int(now.Unix()),
-			Target:      "ALL",
-			Type:        "MAINT",
-			Start:       strconv.FormatInt(startMs, 10),
-			End:         strconv.FormatInt(endMs, 10),
-			DisplayType: "POPUP",
-			Message: maintPushMessage{
-				EN: message,
-				KO: message,
-				JA: message,
+	frames := map[string][]byte{}
+	frameFor := func(lang string) []byte {
+		if _, ok := messages[lang]; !ok {
+			lang = ""
+		}
+		if f, ok := frames[lang]; ok {
+			return f
+		}
+		message := messages[lang]
+		payload, _ := json.Marshal(maintPushPayload{ // plain strings: Marshal cannot fail
+			Catg:  "maint",
+			MsgID: strconv.FormatInt(now.UnixMilli(), 10),
+			Params: maintPushParams{
+				Seq:         int(now.Unix()),
+				Target:      "ALL",
+				Type:        "MAINT",
+				Start:       strconv.FormatInt(startMs, 10),
+				End:         strconv.FormatInt(endMs, 10),
+				DisplayType: "POPUP",
+				Message: maintPushMessage{
+					EN: message,
+					KO: message,
+					JA: message,
+				},
 			},
-		},
-	})
-	if err != nil {
-		return 0, 0
+		})
+		frames[lang] = buildLOFrame(loOpPush, 0, payload)
+		return frames[lang]
 	}
-	frame := buildLOFrame(loOpPush, 0, payload)
 	skip := store.MaintenanceWhitelistSet()
 	skipped := 0
 	for _, entry := range snapshotSessionConnEntries() {
@@ -143,7 +158,7 @@ func BroadcastMaintPopup(message string, duration time.Duration) (sent, failed i
 			skipped++
 			continue
 		}
-		if _, err := entry.conn.Write(frame); err != nil {
+		if _, err := entry.conn.Write(frameFor(i18n.AccountLang(strconv.FormatUint(entry.aid, 10)))); err != nil {
 			failed++
 		} else {
 			sent++
