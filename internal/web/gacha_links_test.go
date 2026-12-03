@@ -23,12 +23,7 @@ func TestGachaHomeRowLinks(t *testing.T) {
 	if err := json.Unmarshal([]byte(buildHomeListExtBody()), &body); err != nil {
 		t.Fatal(err)
 	}
-	want := map[string]string{
-		"goSomewhere(gachaDetail)":      strconv.FormatInt(economy.ActiveGacha().ID, 10),
-		"goSomewhere(gachaCatg)":        strconv.FormatInt(economy.ActiveGacha().Category.ID, 10),
-		"goSomewhere(gachaCatgNotap)":   strconv.FormatInt(economy.ActiveGacha().Category.ID, 10),
-		"goSomewhere(storygachaDetail)": economy.StoryGachaLink(),
-	}
+	want := map[string]string{} // naot-server keeps only Gacha and Story Gacha, which send no link
 	seen := map[string]bool{}
 	for _, row := range body.Result.HomeIconList {
 		if !strings.Contains(row.LinkType, "gacha") {
@@ -44,9 +39,7 @@ func TestGachaHomeRowLinks(t *testing.T) {
 			t.Errorf("%s link = %q, want none", row.LinkType, row.Link)
 		}
 	}
-	for link := range want {
-		if !seen[link] {
-			t.Errorf("home menu has no %s row", link)
-		}
+	if !seen["goSomewhere(gachaShop)"] || !seen["goSomewhere(storygacha)"] || len(seen) != 2 {
+		t.Errorf("gacha home rows = %v, want Gacha and Story Gacha only", seen)
 	}
 }

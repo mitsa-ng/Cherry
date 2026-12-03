@@ -107,7 +107,8 @@ const badgeInfosBody = `{"result":{"NEWS":0,"CHAT":0,"NFRD":0,"IFRD":0,"GIFT":0,
 // screen already opens: Profile Edit (the profile page), Add Friends and Invitation (the Friends page; no invite URL is
 // served), Room Edit (the room menu), Garden Cloud Edit (the Garden editor), Dye Base Shop and Dye Inventory (Dye Shop's tabs),
 // Mini Pet Book (the Pet Shop button), Butler Skins (the Butler Shop), Quest (the HUD button), Postbox (the Garden mailbox),
-// More Shop (its shops are rows; More Gacha opens the gacha) and More Events (no events are served).
+// More Shop (its shops are rows; More Gacha opens the gacha), More Events (no events are served) and the gacha pages
+// other than Gacha and Story Gacha (category, detail, top, new, main, search, story list and detail: each opens from those two).
 var homeLinks = []string{
 	"goSomewhere(closet)",
 	"goSomewhere(fashionShop)",
@@ -125,16 +126,7 @@ var homeLinks = []string{
 	"goSomewhere(randomRoom)",
 	"goSomewhere(roompartyInvite)",
 	"goSomewhere(gachaShop)",
-	"goSomewhere(gachaCatg)",
-	"goSomewhere(gachaCatgNotap)",
-	"goSomewhere(gachaDetail)",
-	"goSomewhere(gachaTop)",
-	"goSomewhere(gachaNew)",
-	"goSomewhere(gachaMain)",
-	"goSomewhere(gachaSearch)",
 	"goSomewhere(storygacha)",
-	"goSomewhere(storygachaList)",
-	"goSomewhere(storygachaDetail)",
 	"goSomewhere(butlerBook)",
 	"goSomewhere(luckyspin)",
 	"goSomewhere(giftShop)",
