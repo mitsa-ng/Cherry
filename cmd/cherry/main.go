@@ -362,7 +362,7 @@ func main() {
 // after it, so the popup shows before the drop.
 // restartPopup holds one language per player (lpn.BroadcastMaintPopupLang): two languages in one text wrapped mid-word.
 var restartPopup = map[string]string{
-	"":        "The server is updating. Please reopen the game in a minute.",
+	"":        "The server is updating.\nPlease reopen the game\nin a minute.", // the client wraps English mid-word: break it by hand
 	"zh-Hant": "伺服器更新中，請稍後重新開啟遊戲。",
 	"ja":      "サーバーを更新しています。1分ほどしてからゲームを再起動してください。",
 	"ko":      "서버를 업데이트하고 있습니다. 잠시 후 게임을 다시 실행해 주세요.",
