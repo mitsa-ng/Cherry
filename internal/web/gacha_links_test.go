@@ -2,11 +2,8 @@ package web
 
 import (
 	"encoding/json"
-	"strconv"
 	"strings"
 	"testing"
-
-	"cherry/internal/economy"
 )
 
 // TestGachaHomeRowLinks: the gacha home rows carry the link values of spec gacha-pages section 6 (gachaDetail the gacha id,
