@@ -61,16 +61,8 @@ func TestGachaSublistCategory(t *testing.T) {
 	var env struct {
 		Result []map[string]any `json:"result"`
 	}
-	stories := ActiveStoryGacha().Stories
-	if err := json.Unmarshal(rec.Body.Bytes(), &env); rec.Code != http.StatusOK || err != nil || len(env.Result) != 1+len(stories) {
-		t.Fatalf("sublist = %d %s (%v), want the category row and one row per story", rec.Code, rec.Body, err)
-	}
-	for i, b := range stories { // iOS hides the MENU's story rows, so the stories are reached from here
-		sr := env.Result[1+i]
-		gachaShape(t, "story row", sr, gachaCategoryShape)
-		if sr["linkType"] != "goSomewhere(storygacha)" || sr["image"] != "cherry/storygacha/"+b.Banner || sr["name"] != b.Title.pick("en") {
-			t.Errorf("story row = %v", sr)
-		}
+	if err := json.Unmarshal(rec.Body.Bytes(), &env); rec.Code != http.StatusOK || err != nil || len(env.Result) != 1 {
+		t.Fatalf("sublist = %d %s (%v), want an array of one row", rec.Code, rec.Body, err)
 	}
 	row, g := env.Result[0], ActiveGacha()
 	gachaShape(t, "category row", row, gachaCategoryShape)
