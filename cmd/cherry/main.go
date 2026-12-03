@@ -360,7 +360,7 @@ func main() {
 // after it, so the popup shows before the drop.
 const (
 	restartPopup       = "The server is updating. Please reopen the game in a minute.\n伺服器更新中，請稍後重新開啟遊戲。"
-	restartPopupWindow = 10 * time.Minute
+	restartPopupWindow = 2 * time.Minute // the client keeps the popup up until the window ends, even after a reopen (Simulator 2026-12-03); a deploy restart takes ~45 s
 	restartNoticeLead  = 5 * time.Second
 )
 
