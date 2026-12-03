@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"cherry/internal/economy"
+	"cherry/internal/i18n"
 	"cherry/internal/store"
 	"cherry/internal/testutil"
 )
@@ -276,5 +277,17 @@ func TestCraftAssetImagesAreCraftPaths(t *testing.T) {
 		if _, err := os.Stat(filepath.Join(santiFiles, "item", "craftitem", "garden01", "items", name)); err != nil {
 			t.Fatalf("archive icon for %d: %v", id, err)
 		}
+	}
+}
+
+// TestAtelierThemesInTheAccountLanguage: theme names follow the account's language; the shared data is not changed.
+func TestAtelierThemesInTheAccountLanguage(t *testing.T) {
+	a := economy.ActiveAtelier()
+	zh := localAtelier(a, "zh-Hant")
+	if zh.Themes[0].Name != i18n.Text("zh-Hant", a.Themes[0].Name) || zh.Themes[0].Name == a.Themes[0].Name {
+		t.Fatalf("zh-Hant theme %q, English %q", zh.Themes[0].Name, a.Themes[0].Name)
+	}
+	if localAtelier(a, "") != a {
+		t.Fatal("English must use the shared data")
 	}
 }

@@ -2,10 +2,12 @@ package lpn
 
 import (
 	"log"
+	"slices"
 	"strconv"
 	"time"
 
 	"cherry/internal/economy"
+	"cherry/internal/i18n"
 )
 
 // Garden Atelier (craft, Economy Phase DE): craft_info 29 -> hc 34, theme_info 30 -> 35, design_info 31
@@ -252,10 +254,23 @@ func craftRefused(msgid uint16, id uint64) []gardenMsg {
 	return []gardenMsg{{msgid, pbVar(pbVar(nil, 1, economy.AtelierInvalid), 2, id)}}
 }
 
+// localAtelier is a with its theme names and descriptions in lang (a itself when lang is English).
+func localAtelier(a *economy.Atelier, lang string) *economy.Atelier {
+	if lang == "" {
+		return a
+	}
+	c := *a
+	c.Themes = slices.Clone(a.Themes)
+	for i := range c.Themes {
+		c.Themes[i].Name, c.Themes[i].Information = i18n.Text(lang, c.Themes[i].Name), i18n.Text(lang, c.Themes[i].Information)
+	}
+	return &c
+}
+
 // gardenCraftReply answers one Atelier request with the frames to send, in order.
 func gardenCraftReply(msgid uint16, viewer uint64, data []byte, now time.Time, logger *log.Logger) []gardenMsg {
 	aid := strconv.FormatUint(viewer, 10)
-	a := economy.ActiveAtelier()
+	a := localAtelier(economy.ActiveAtelier(), i18n.AccountLang(aid))
 	id, _ := protobufUintField(data, 1)
 	switch msgid {
 	case 29: // craft_info {} -> hc 34
