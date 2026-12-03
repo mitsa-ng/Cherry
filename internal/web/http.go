@@ -784,7 +784,7 @@ func handleCheckResource2(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if assets.Archive.Streaming() {
-		assets.Archive.WriteCheckResource2(w)
+		assets.Archive.WriteCheckResource2For(w, httpx.RemoteHost(r.RemoteAddr))
 		return
 	}
 	httpx.WriteJSON(w, http.StatusOK, checkResource2Body)

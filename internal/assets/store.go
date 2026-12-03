@@ -22,6 +22,7 @@ import (
 
 	"cherry/data"
 	"cherry/internal/config"
+	"cherry/internal/httpx"
 	"cherry/internal/metrics"
 	"cherry/internal/opdata"
 )
@@ -82,6 +83,8 @@ type Store struct {
 	overlayVers  []int                     // overlayByVer's versions, oldest first
 	txLang       *txLangSet                // the tx language tables in use (txlang.go); guarded by loadMu
 	uiTw         *uiTwSet                  // the zh-TW ui overlay in use (uitw.go); guarded by loadMu
+	refetchMu    sync.Mutex
+	refetch      map[string]time.Time // client address -> end of its pack-refetch window (packrefetch.go)
 }
 
 // Archive is the store the server reads original assets from (economy, thumbs, web). It is nil when
@@ -132,17 +135,19 @@ func (s *Store) Streaming() bool { return s != nil && s.streaming }
 // state is what the manifests produce: the checkresource2 body, one update list per category, and the map
 // packs the update lists name ("<dir>/<name>", mapped to the R2 key that holds the pack).
 type state struct {
-	check   string
-	ini     map[string]string
-	packs   map[string]string
-	keys    map[string]bool // every original key the lists name: bulk entries and the original map packs (egress.go)
-	mans    []*Manifest     // the category indexes, in Categories order (animation first)
-	pm      *PackManifest
-	overlay *overlaySet       // the animation overlay these lists carry (overlay.go)
-	txIni   map[string]string // lang -> the tx list of a language with a table (txlang.go)
-	txLang  *txLangSet        // the language tables these lists carry
-	uiTwIni string            // the tw ui list when the overlay is on (uitw.go)
-	uiTw    *uiTwSet          // the zh-TW ui overlay these lists carry
+	check      string
+	ini        map[string]string
+	packs      map[string]string
+	keys       map[string]bool // every original key the lists name: bulk entries and the original map packs (egress.go)
+	mans       []*Manifest     // the category indexes, in Categories order (animation first)
+	pm         *PackManifest
+	overlay    *overlaySet       // the animation overlay these lists carry (overlay.go)
+	txIni      map[string]string // lang -> the tx list of a language with a table (txlang.go)
+	txLang     *txLangSet        // the language tables these lists carry
+	uiTwIni    string            // the tw ui list when the overlay is on (uitw.go)
+	uiTw       *uiTwSet          // the zh-TW ui overlay these lists carry
+	aliasIni   string            // the animation list with every pack under its alias path (packrefetch.go)
+	aliasCheck string            // checkresource2 with the animation version of aliasIni
 }
 
 // New returns a streaming store that reads cfg's bucket and keeps local copies under cacheDir.
@@ -184,7 +189,11 @@ func Open() (*Store, error) {
 
 // WriteCheckResource2 writes checkresource2.json from the manifests. While they cannot be read it
 // answers 503, so the patcher retries instead of recording stale versions.
-func (s *Store) WriteCheckResource2(w http.ResponseWriter) {
+func (s *Store) WriteCheckResource2(w http.ResponseWriter) { s.WriteCheckResource2For(w, "") }
+
+// WriteCheckResource2For is WriteCheckResource2 for the client at ip; an address in a pack-refetch window gets the
+// alias animation version.
+func (s *Store) WriteCheckResource2For(w http.ResponseWriter, ip string) {
 	st, err := s.load()
 	if err != nil {
 		log.Printf("cherry: checkresource2: %v", err)
@@ -193,7 +202,11 @@ func (s *Store) WriteCheckResource2(w http.ResponseWriter) {
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
-	_, _ = io.WriteString(w, st.check)
+	body := st.check
+	if st.aliasCheck != "" && s.refetchArmed(ip, time.Now()) {
+		body = st.aliasCheck
+	}
+	_, _ = io.WriteString(w, body)
 }
 
 // ServeRoute answers the streamed GETs: the update lists (/arts_<cat>_ini_<v>/update_<lang>.ini), the
@@ -215,6 +228,9 @@ func (s *Store) ServeRoute(w http.ResponseWriter, r *http.Request) bool {
 			return true
 		}
 		body := st.ini[cat]
+		if cat == "animation" && st.aliasIni != "" && s.refetchArmed(httpx.RemoteHost(r.RemoteAddr), time.Now()) {
+			body = st.aliasIni
+		}
 		if l, ok := st.txIni[iniLang(r.URL.Path)]; ok && cat == "tx" {
 			body = l
 		}
@@ -327,6 +343,10 @@ func (s *Store) buildState(mans []*Manifest, pm *PackManifest) *state {
 		st.ini[cat] = m.IniBody(packs)
 	}
 	st.check = checkResource2Body(versions)
+	if len(pm.Entries) > 0 {
+		st.aliasIni, versions["animation"] = aliasAnimation(st.mans[0], s.overlay, pm.Entries)
+		st.aliasCheck = checkResource2Body(versions)
+	}
 	return st
 }
 
@@ -709,7 +729,7 @@ func packRel(p string) (string, bool) {
 		if !animationDir(p[:i]) {
 			return "", false
 		}
-		p = p[i+3:]
+		p = strings.ReplaceAll(p[i+3:], "/./", "/") // the alias form /../world/./x (packrefetch.go)
 	}
 	rest, ok := strings.CutPrefix(p, "/")
 	if !ok {
