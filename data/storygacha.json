@@ -148,7 +148,7 @@
       ],
       "pool": [
         {"code": "RUPL0004M", "weight": 20},
-        {"code": "RUPL0005J", "weight": 20},
+        {"code": "RUPL00054", "weight": 20},
         {"code": "RUPL00055", "weight": 20},
         {"code": "RUFD000BH", "weight": 15},
         {"code": "RUTA0004S", "weight": 15},
