@@ -770,7 +770,19 @@ func handleGachaCategories(w http.ResponseWriter, r *http.Request) {
 	row := gachaCategoryRow{ID: g.Category.ID, Name: g.Category.Name, Link: strconv.FormatInt(g.Category.ID, 10),
 		LinkType: "goSomewhere(gachaCatg)", NMarkTimestamp: "0", Desc: g.Category.Desc, NewGachaNames: []string{},
 		RepGachaList: reps}
-	httpx.WriteObj(w, gachaResult[[]gachaCategoryRow]{[]gachaCategoryRow{row}})
+	if len(reps) > 0 {
+		row.Image = reps[0].ImgURL // the row drew an empty thumbnail without one (iOS, 2026-12-03)
+	}
+	rows := []gachaCategoryRow{row}
+	// The iOS client drops every gacha and story gacha row from the home MENU (device 2026-12-03), so the stories are
+	// also listed here, where it shows them.
+	lang := storyLang(r)
+	for _, b := range ActiveStoryGacha().Stories {
+		rows = append(rows, gachaCategoryRow{ID: b.ID, Name: b.Title.pick(lang), Image: "cherry/storygacha/" + b.Banner,
+			LinkType: "goSomewhere(storygacha)", NMarkTimestamp: "0", Desc: b.Desc.pick(lang), NewGachaNames: []string{},
+			RepGachaList: []gachaRepGacha{}})
+	}
+	httpx.WriteObj(w, gachaResult[[]gachaCategoryRow]{rows})
 }
 
 // gachaLikeMax caps the most-liked list. ponytail: the list is the RARE tier, not real like counts (Cherry keeps none);
