@@ -169,8 +169,10 @@ func fashionSetName(s FashionSetData, acceptLanguage string) string {
 func fashionSetRow(s FashionSetData, index int, r *http.Request, owned []string) map[string]any {
 	c := loadCatalog()
 	elements := make([]map[string]any, 0, len(s.Elements))
+	var sum int64
 	for _, code := range s.Elements {
 		price, _, _, _ := ItemPrice(code)
+		sum += price
 		elements = append(elements, map[string]any{
 			"itemId": c.byCode[code].ID, "itemCode": code, "conflictCode": "", "representImageURL": itemImageURL(code, r.Host),
 			"name": "", "description": "", "sellingIconType": "", "itemType": "DRESS", "specialEffects": "", "sellingEnd": "",
@@ -179,10 +181,11 @@ func fashionSetRow(s FashionSetData, index int, r *http.Request, owned []string)
 		})
 	}
 	img := itemImageURL(s.Elements[0], r.Host)
+	// The client strikes price through above discountedPrice, so price is the pieces' total.
 	return map[string]any{
 		"itemID": index + 1, "itemCode": s.Code, "name": fashionSetName(s, r.Header.Get("Accept-Language")),
-		"representImageURL": img, "bigRepresentImageURL": img, "price": s.Price, "discountedPrice": s.Price,
-		"discount": false, "paymentType": "GEM", "sellingIconType": "", "specialEffects": "", "sellingEnd": "", "discountEnd": "",
+		"representImageURL": img, "bigRepresentImageURL": img, "price": max(sum, s.Price), "discountedPrice": s.Price,
+		"discount": sum > s.Price, "paymentType": "GEM", "sellingIconType": "", "specialEffects": "", "sellingEnd": "", "discountEnd": "",
 		"roomSize": 0, "dyeType": 0, "soldout": false, "selling": true, "display": true,
 		"elementItemCodes": s.Elements, "elementItems": elements,
 	}

@@ -626,6 +626,9 @@ func (s *Store) fetch(ctx context.Context, key string) (string, error) {
 		return "", ErrNotFound
 	}
 	resp, err := s.client.Get(ctx, key)
+	if errors.Is(err, ErrNotFound) && s.fillFromMirror(ctx, key) {
+		resp, err = s.client.Get(ctx, key)
+	}
 	if errors.Is(err, ErrNotFound) {
 		s.rememberMiss(key)
 		return "", err

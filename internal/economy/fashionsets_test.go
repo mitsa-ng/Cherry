@@ -100,7 +100,13 @@ func TestFashionSetList(t *testing.T) {
 		codes, _ := json.Marshal(row["elementItemCodes"])
 		want, _ := json.Marshal(s.Elements)
 		els, _ := row["elementItems"].([]any)
-		if row["itemCode"] != s.Code || row["name"] != s.Names["en"] || row["price"] != float64(s.Price) || row["discountedPrice"] != float64(s.Price) ||
+		var sum int64
+		for _, code := range s.Elements {
+			p, _, _, _ := ItemPrice(code)
+			sum += p
+		}
+		if row["itemCode"] != s.Code || row["name"] != s.Names["en"] || row["price"] != float64(max(sum, s.Price)) || row["discountedPrice"] != float64(s.Price) ||
+			row["discount"] != (sum > s.Price) ||
 			row["paymentType"] != "GEM" || string(codes) != string(want) || len(els) != len(s.Elements) || row["itemID"] != float64(i+1) {
 			t.Fatalf("row %d = %v, want set %s", i, row, s.Code)
 		}
