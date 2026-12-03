@@ -340,7 +340,7 @@ func roomLineBySerial(q Querier, room int64, sn, target string) (*ReportLine, er
 	if err != nil {
 		return nil, err
 	}
-	return &ReportLine{Time: time.Unix(sec, 0).UTC().Format(time.RFC3339), Sender: sender, Text: cutRunes(text, reportTextMax)}, nil
+	return &ReportLine{Time: time.Unix(sec, 0).UTC().Format(time.RFC3339), Sender: sender, Text: cutRunes(ChatPlain(text), reportTextMax)}, nil
 }
 
 // chatLinesOf returns the newest lines of sender in the channel (kind, and channel unless it is "") from the last hour before

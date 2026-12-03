@@ -184,6 +184,48 @@ func currentProfileMediaPath(dir, aid string) (string, bool) {
 
 func defaultProfileMediaDir() (string, error) { return store.MediaDir(store.MediaProfile) }
 
+// handleChatImageUpload serves POST /lineplay/m/upload.nhn (ReqObsChattingImageUploadURL @0x1bbd574, eOBSTYPE 1 = lineplay/m/):
+// the diary form (ver, type, name, userid, oid, ctime; name = oid = userid_ctime) plus roomid, so a chat photo is stored,
+// capped and counted as a diary photo (kind and folder diary, no schema change); the prune keeps it while a message names it.
+func handleChatImageUpload(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		writeDiaryMediaJSON(w, http.StatusNotFound, diaryMediaNotFoundBody)
+		return
+	}
+	dir, err := defaultDiaryMediaDir()
+	if err != nil {
+		writeDiaryMediaJSON(w, http.StatusInternalServerError, diaryMediaSaveFailedBody)
+		return
+	}
+	handleMediaUploadIn(w, r, dir, store.UploadMaxTotalBytes(config.UploadMaxTotalBytes()), mediaDiary)
+}
+
+// handleChatImageDownload serves GET /lineplay/m/download.nhn?ver=1.0&oid=&userid=&roomid=&msgsn= (the string the client
+// builds in MakeChattingRscObsURL @0x1b0cf28). The query has no ctime; it is the end of the oid (userid_ctime).
+func handleChatImageDownload(w http.ResponseWriter, r *http.Request) {
+	dir, err := defaultDiaryMediaDir()
+	if err != nil {
+		writeDiaryMediaJSON(w, http.StatusInternalServerError, diaryMediaSaveFailedBody)
+		return
+	}
+	handleChatImageDownloadAt(w, r, dir)
+}
+
+func handleChatImageDownloadAt(w http.ResponseWriter, r *http.Request, dir string) {
+	if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		writeDiaryMediaJSON(w, http.StatusNotFound, diaryMediaNotFoundBody)
+		return
+	}
+	query := r.URL.Query()
+	oid, userID := query.Get("oid"), query.Get("userid")
+	ctime := oid[strings.LastIndex(oid, "_")+1:]
+	if !store.ValidDiaryMediaTuple(userID, ctime, oid) {
+		writeDiaryMediaJSON(w, http.StatusBadRequest, diaryMediaBadRequestBody)
+		return
+	}
+	serveMediaFile(w, r, diaryMediaHashPath(dir, userID, ctime, oid), true)
+}
+
 func defaultRoomMediaDir() (string, error) { return store.MediaDir(store.MediaRoom) }
 
 func defaultDiaryMediaDir() (string, error) { return store.MediaDir(store.MediaDiary) }

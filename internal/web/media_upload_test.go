@@ -41,7 +41,7 @@ func uploadKindAs(t *testing.T, dir string, kind mediaKind, token, userID, ctime
 	oid := userID + "_" + ctime
 	params := diaryParamsJSON(t, userID, ctime, oid)
 	req := diaryUploadRequest(t, params, data, "image/png")
-	if kind != mediaDiary {
+	if kind == mediaProfile || kind == mediaRoom {
 		// The client's own picture upload: its boundary and marks (picturecheck_test.go). data must be a client render.
 		req = pictureRequest(t, "/lineplay/pr/upload.nhn", obsBoundary, params, data)
 	}

@@ -524,6 +524,8 @@ func newMux(svc *auth.Service) http.Handler {
 	mux.HandleFunc("/lineplay/r/upload.nhn", handleRoomImageUpload)
 	mux.HandleFunc("/lineplay/r/download.nhn", handleRoomImageDownload)
 	mux.HandleFunc("/lineplay/r/delete.nhn", handleRoomImageDelete)
+	mux.HandleFunc("/lineplay/m/upload.nhn", handleChatImageUpload)
+	mux.HandleFunc("/lineplay/m/download.nhn", handleChatImageDownload)
 	mux.HandleFunc("/lineplay/pr/upload.nhn", handleProfileImageUpload)
 	mux.HandleFunc("/lineplay/pr/", handleProfileImageDownload)
 	mux.HandleFunc("/r/lineplay/pr/", handleProfileImageDownload)

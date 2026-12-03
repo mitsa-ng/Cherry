@@ -982,3 +982,94 @@ func TestAvatarChatBannerText(t *testing.T) {
 		t.Fatalf("long banner = %d runes %q", n, long)
 	}
 }
+
+// avSendType sends one message of msgType from aid to room and returns the reply code.
+func avSendType(t *testing.T, aid, room string, msgType int, msg string) (int, int64) {
+	t.Helper()
+	id, err := strconv.ParseUint(aid, 10, 64)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rep, _ := avatarChatCall(acSend, json.RawMessage(fmt.Sprintf(`{"roomId":%q,"msgType":%d,"msg":%q}`, room, msgType, msg)), id, true)
+	sn, _ := rep.result.(map[string]any)["msgSn"].(int64)
+	return rep.code, sn
+}
+
+// avHistory is the 3003 rows of room (serials 1 to 99) for aid.
+func avHistory(t *testing.T, aid uint64, room string) []avatarChatRow {
+	t.Helper()
+	rep, _ := avatarChatCall(acGetMsgs, json.RawMessage(fmt.Sprintf(`{"roomId":%q,"startMsgSn":1,"endMsgSn":99}`, room)), aid, true)
+	return rep.result.(map[string]any)["msgList"].([]avatarChatRow)
+}
+
+// TestAvatarChatStickers: a known sticker name is accepted as type 102 or 103 and comes back with that type in the history,
+// after a restart and as the talk list's last message type; an unknown name, an empty one and a text holding the type mark
+// are refused.
+func TestAvatarChatStickers(t *testing.T) {
+	avSetup(t)
+	room := avOpen(t, "9981", "9982")
+	if code, sn := avSendType(t, "9981", room, 102, "smile"); code != 0 || sn != 1 {
+		t.Fatalf("action sticker: code %d sn %d", code, sn)
+	}
+	if code, sn := avSendType(t, "9982", room, 103, "cry"); code != 0 || sn != 2 {
+		t.Fatalf("effect sticker: code %d sn %d", code, sn)
+	}
+	for name, c := range map[string][2]any{
+		"unknown name": {102, "nope"}, "empty": {102, ""}, "photo-looking name": {103, "ls_10_1"},
+		"mark in text": {1, "\x1e102\x1ehello"}, "type 205": {205, "smile"},
+	} {
+		if code, _ := avSendType(t, "9981", room, c[0].(int), c[1].(string)); code != acRefused {
+			t.Errorf("%s: code %d, want %d", name, code, acRefused)
+		}
+	}
+	check := func() {
+		t.Helper()
+		rows := avHistory(t, 9981, room)
+		if len(rows) != 2 || rows[0].MsgType != 102 || rows[0].Msg != "smile" || rows[1].MsgType != 103 || rows[1].Msg != "cry" {
+			t.Fatalf("history = %+v, want the two stickers with their types", rows)
+		}
+		list := avatarChatRoomList(9981)["roomList"].([]avatarChatTalk)
+		if len(list) != 1 || list[0].LastMsgType != 103 || list[0].LastMsg != "cry" {
+			t.Fatalf("talk list = %+v, want last type 103 cry", list)
+		}
+	}
+	check()
+	avRestart(t)
+	check()
+}
+
+// TestAvatarChatPhotos: a photo message is accepted only for a chat picture its sender uploaded (key userid_ctime, a media row
+// owned by the sender); a picture of another account, a missing one and a bad msg are refused.
+func TestAvatarChatPhotos(t *testing.T) {
+	avSetup(t)
+	room := avOpen(t, "9981", "9982")
+	add := func(kind, owner, ctime string) {
+		t.Helper()
+		oid := owner + "_" + ctime
+		if err := store.AddMediaFile(store.MediaFile{Kind: kind, Owner: owner, File: store.MediaFileName(owner, ctime, oid), Size: 10}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	add(store.MediaDiary, "9981", "1760000001")
+	add(store.MediaDiary, "9982", "1760000002")
+	msg := func(owner, ctime string) string {
+		return fmt.Sprintf(`{"name":"%[1]s_%[2]s","oid":"%[1]s_%[2]s","ctime":%[2]s}`, owner, ctime)
+	}
+	if code, sn := avSendType(t, "9981", room, 201, msg("9981", "1760000001")); code != 0 || sn != 1 {
+		t.Fatalf("own chat photo: code %d sn %d", code, sn)
+	}
+	for name, c := range map[string]string{
+		"foreign oid":    msg("9982", "1760000002"), // Ben's picture, sent by Ann
+		"never uploaded": msg("9981", "1760000009"),
+		"not json":       "9981_1760000001",
+		"oid mismatch":   `{"oid":"9981_1760000001","ctime":1760000009}`,
+	} {
+		if code, _ := avSendType(t, "9981", room, 201, c); code != acRefused {
+			t.Errorf("%s: code %d, want %d", name, code, acRefused)
+		}
+	}
+	rows := avHistory(t, 9982, room)
+	if len(rows) != 1 || rows[0].MsgType != 201 || rows[0].Msg != msg("9981", "1760000001") {
+		t.Fatalf("history = %+v, want the photo with type 201 and its msg", rows)
+	}
+}

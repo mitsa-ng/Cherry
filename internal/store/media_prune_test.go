@@ -248,3 +248,35 @@ func TestPruneStaleMediaPreservesLiveFreshAndDeletedAvatars(t *testing.T) {
 		t.Errorf("non-.img file was removed: %v", err)
 	}
 }
+
+// TestPruneKeepsChatPhotoWhileItsMessageStays: a chat picture no live record names is kept while a photo message of its
+// sender still holds it, and pruned once the message is gone.
+func TestPruneKeepsChatPhotoWhileItsMessageStays(t *testing.T) {
+	openMediaPruneStore(t)
+	photo := storeMediaFile(t, MediaDiary, "7101", "7101", "1760000001", "7101_1760000001")
+	room := ChatRoom{ID: 1960000001, Aids: [2]string{"7101", "7102"}, Acks: map[string]int64{"7101": 0, "7102": 0}}
+	msg := ChatMsg{Sn: 1, Sec: 1700000000, Sender: "7101", Text: EncodeChatMsg(ChatTypePhoto, `{"name":"7101_1760000001","oid":"7101_1760000001","ctime":1760000001}`)}
+	save := func(ch ChatChange, msgs ...ChatMsg) {
+		t.Helper()
+		rm := ChatRoom{ID: room.ID, Aids: room.Aids, Ceil: ch.Room.Ceil, Acks: room.Acks, Msgs: msgs}
+		if err := SaveChatRoomLocked(ch, func() ChatRoomBook { return ChatRoomBook{NextID: 1960000002, Rooms: []ChatRoom{rm}} }); err != nil {
+			t.Fatal(err)
+		}
+	}
+	save(ChatChange{Room: room, NextID: 1960000002})
+	room.Ceil = 1
+	save(ChatChange{Room: room, Msg: &msg, NextID: 1960000002}, msg)
+	if rows, _, _, err := PruneStaleMedia(time.Now(), 0); err != nil || rows != 0 {
+		t.Fatalf("prune with the message stored: rows %d err %v, want 0", rows, err)
+	}
+	if _, found, _ := MediaRowByFile(photo.File); !found || !onDisk(t, photo) {
+		t.Fatal("the chat picture was pruned while its message is stored")
+	}
+	save(ChatChange{Room: room, TrimBelow: 2, NextID: 1960000002})
+	if rows, _, _, err := PruneStaleMedia(time.Now(), 0); err != nil || rows != 1 {
+		t.Fatalf("prune after the message was trimmed: rows %d err %v, want 1", rows, err)
+	}
+	if _, found, _ := MediaRowByFile(photo.File); found || onDisk(t, photo) {
+		t.Fatal("the chat picture outlived its message")
+	}
+}

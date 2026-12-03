@@ -13,6 +13,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -857,6 +858,9 @@ func PruneStaleMedia(now time.Time, minAge time.Duration) (rowsDeleted int, byte
 			return err
 		}
 		deletedFiles = df
+		if err := chatPhotoRefs(q, refs); err != nil {
+			return err
+		}
 		r, err := q.Query(`SELECT id, kind, owner, file, size, created FROM media_files`)
 		if err != nil {
 			return err
@@ -926,4 +930,24 @@ func PruneStaleMedia(now time.Time, minAge time.Duration) (rowsDeleted int, byte
 		}
 	}
 	return rowsDeleted, bytesFreed, orphanFiles, nil
+}
+
+// chatPhotoRefs adds to refs the file of every photo message still stored in a room: a chat photo is kept while its message is.
+func chatPhotoRefs(q Querier, refs map[string]bool) error {
+	r, err := q.Query(`SELECT sender, text FROM chat_messages WHERE text LIKE char(30) || ? || char(30) || '%'`, strconv.Itoa(ChatTypePhoto))
+	if err != nil {
+		return err
+	}
+	defer r.Close()
+	for r.Next() {
+		var sender, text string
+		if err := r.Scan(&sender, &text); err != nil {
+			return err
+		}
+		_, msg := DecodeChatMsg(text)
+		if f, ok := ChatPhotoFile(sender, msg); ok {
+			refs[f] = true
+		}
+	}
+	return r.Err()
 }

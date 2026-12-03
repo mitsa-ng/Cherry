@@ -55,13 +55,26 @@ const (
 )
 
 const (
-	avatarChatTypeText    = 1   // the only message type this chat shows (spec 4.2)
-	avatarChatTextMax     = 500 // characters after trimming, as Lounge Chat counts them
-	avatarChatHistoryMax  = 200 // messages kept per room; the oldest go first, the serials keep counting
-	avatarChatRoomsMax    = 200 // rooms per account (a room exists per friend pair)
-	avatarChatBannerMax   = 40  // runes of the arrival banner text
+	avatarChatTypeText    = store.ChatTypeText // message types: store/chatmsg.go (text, stickers 102/103, photo 201)
+	avatarChatTextMax     = 500                // characters after trimming, as Lounge Chat counts them
+	avatarChatHistoryMax  = 200                // messages kept per room; the oldest go first, the serials keep counting
+	avatarChatRoomsMax    = 200                // rooms per account (a room exists per friend pair)
+	avatarChatBannerMax   = 40                 // runes of the arrival banner text
 	avatarChatPushCommand = 13001
 )
+
+// avatarChatActions and avatarChatEffects are the sticker names the client sends as msg of a 102 and 103 message
+// (NaSingleChatStickerManager::init). The type that carries each is not confirmed on a device, so either type takes either set.
+var avatarChatStickers = map[string]bool{}
+
+func init() {
+	for _, n := range strings.Fields("attack angry failure gloom soul sorry love sulk nonsense question surprise fighting pride tumbling thankyou smile goodnight byebye no yes good congratulate iloveyou hello cry sleep") {
+		avatarChatStickers[n] = true
+	}
+	for _, n := range strings.Fields("tumbling surprise smile sleep question love hello cry angry") {
+		avatarChatStickers[n] = true
+	}
+}
 
 // avatarChatListOn: kill switch for the talk list and CHAT count; false serves the empty list again (flip here on a device crash).
 var avatarChatListOn = true
@@ -553,9 +566,10 @@ func avatarChatMemberReply(roomID string, aid uint64, result map[string]any) (tc
 
 // avatarChatRowOf is the 3003 row of one stored message.
 func avatarChatRowOf(m avatarChatMsg) avatarChatRow {
+	typ, msg := store.DecodeChatMsg(m.text)
 	return avatarChatRow{
 		SenderID: strconv.FormatUint(m.sender, 10), MsgSn: m.sn, MsgTimeSec: m.sec, Visible: 1,
-		MsgType: avatarChatTypeText, Msg: m.text,
+		MsgType: typ, Msg: msg,
 	}
 }
 
@@ -577,12 +591,16 @@ func avatarChatRange(roomID string, start, end int64, aid uint64) (tcReply, int6
 	return tcReply{result: map[string]any{"msgList": rows}}, id
 }
 
-// avatarChatSend stores one text message from aid in the room (3001) and pushes it to the other member. The text is trimmed
-// and refused when it is blank, longer than avatarChatTextMax characters or not a text message. The sender is aid, the
-// session's account, whatever the request names.
+// avatarChatSend stores one message from aid in the room (3001) and pushes it to the other member. Text is trimmed and
+// refused when it is blank or longer than avatarChatTextMax characters; a sticker (102, 103) must name a known sticker; a
+// photo (201) must name a chat picture aid uploaded. The sender is aid, the session's account, whatever the request names.
 func avatarChatSend(roomID string, msgType int64, msg string, aid uint64) (tcReply, int64) {
 	text := strings.TrimSpace(msg)
 	name := squareAccountName(aid) // read before the lock: no account lookup runs under avatarChatMu
+	// A database read, so also before the lock.
+	if msgType == store.ChatTypePhoto && !store.ChatPhotoExists(strconv.FormatUint(aid, 10), text) {
+		return avatarChatErr(acRefused), 0
+	}
 	reply, id, to, ok := avatarChatSendLocked(roomID, msgType, text, name, aid)
 	if ok {
 		store.RecordChat(store.ChatEntry{
@@ -592,7 +610,7 @@ func avatarChatSend(roomID string, msgType int64, msg string, aid uint64) (tcRep
 			SenderName: name,
 			Target:     strconv.FormatUint(to, 10),
 			TargetName: squareAccountName(to),
-			Text:       text,
+			Text:       store.ChatPlain(store.EncodeChatMsg(int(msgType), text)),
 		})
 	}
 	return reply, id
@@ -602,14 +620,27 @@ func avatarChatSendLocked(roomID string, msgType int64, text, name string, aid u
 	avatarChatMu.Lock()
 	defer avatarChatMu.Unlock()
 	r, id := avatarChatRoomOf(roomID, aid)
-	if r == nil || msgType != avatarChatTypeText || text == "" || utf8.RuneCountInString(text) > avatarChatTextMax || unsafeChat("CHAT", aid, text) {
+	var bad bool
+	switch msgType {
+	case store.ChatTypeText:
+		bad = text == "" || utf8.RuneCountInString(text) > avatarChatTextMax || !store.ChatTextOK(text) || unsafeChat("CHAT", aid, text)
+	case store.ChatTypeAction, store.ChatTypeEffect:
+		bad = !avatarChatStickers[text]
+	case store.ChatTypePhoto: // the picture was checked by avatarChatSend
+	default:
+		bad = true
+	}
+	if r == nil || bad {
 		return avatarChatErr(acRefused), id, 0, false
 	}
 	to := r.other(aid)
 	if store.BlockedBetween(strconv.FormatUint(aid, 10), strconv.FormatUint(to, 10)) {
 		return avatarChatErr(acRefused), id, 0, false
 	}
-	text = economy.MaskBannedWords(text) // stored, pushed and bannered masked; avatarChatSend logs what was typed
+	if msgType == store.ChatTypeText {
+		text = economy.MaskBannedWords(text) // stored, pushed and bannered masked; avatarChatSend logs what was typed
+	}
+	text = store.EncodeChatMsg(int(msgType), text)
 	m := avatarChatMsg{sn: r.lastSn + 1, sec: economy.NowFunc().Unix(), sender: aid, text: text}
 	// The message is saved before its serial is returned. A failed save keeps the serial taken (memory never goes back, and
 	// nothing was sent with it, so the next message skips it; the room stays unsaved until a save of it succeeds) and
@@ -632,7 +663,7 @@ func avatarChatSendLocked(roomID string, msgType int64, text, name string, aid u
 	// A member outside the room gets the banner text with the push; one inside gets the plain 13001 as before.
 	banner := ""
 	if avatarChatBannerOn && !avatarChatInRoomLocked(to, id) {
-		banner = avatarChatBanner(name, text)
+		banner = avatarChatBanner(name, store.ChatPlain(text))
 	}
 	return tcReply{
 		result: map[string]any{"msgSn": m.sn, "msgTimeSec": m.sec},
@@ -751,8 +782,9 @@ func avatarChatListRows(aid uint64) []avatarChatListed {
 			}
 		}
 		last := r.msgs[len(r.msgs)-1]
+		lastType, lastMsg := store.DecodeChatMsg(last.text)
 		cands = append(cands, avatarChatListed{talk: avatarChatTalk{
-			RoomID: strconv.FormatInt(id, 10), UnreadCnt: unread, LastMsg: last.text, LastMsgType: avatarChatTypeText,
+			RoomID: strconv.FormatInt(id, 10), UnreadCnt: unread, LastMsg: lastMsg, LastMsgType: lastType,
 			LastMsgTimeSec: last.sec, LastMsgUserID: strconv.FormatUint(last.sender, 10),
 			MemberList: []avatarChatUser{{UserID: strconv.FormatUint(friend, 10)}},
 		}, friend: friend, unread: unread})
