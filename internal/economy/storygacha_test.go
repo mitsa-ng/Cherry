@@ -170,7 +170,7 @@ func TestStoryGachaFileRefusals(t *testing.T) {
 		"id above 2^31":        {`"id": 1990000001,`, `"id": 2990000001,`, "inside the Cherry block"},
 		"missing english":      {`"en": "Lumi"}, "text": {"zh-Hant": "你好呀`, `"ja": "ルミ"}, "text": {"zh-Hant": "你好呀`, "needs a en text"},
 		"unknown language":     {`"banner": "banner`, `"banner": "nope.png", "x": 1, "y": "banner`, "unknown field"},
-		"missing picture":      {`"banner": "banner-lantern-moth-book.png"`, `"banner": "nope.png"`, "not a picture"},
+		"missing picture":      {`"banner": "banner-lantern-moth-cover.png"`, `"banner": "nope.png"`, "not a picture"},
 		"pool not interior":    {`"code": "RUPL0004M"`, `"code": "CUTO0019U"`, "Interior Shop item code"},
 		"too many endings":     {`"secret_endings": 2`, `"secret_endings": 9`, "secret_endings must be"},
 		"free pull":            {`"price": 50`, `"price": 0`, "at least 1 Gem"},
@@ -210,7 +210,7 @@ func TestStoryGachaListsAndDetail(t *testing.T) {
 	}
 	shop := decodeResult[list](t, storyCall(http.MethodGet, "/v4/shop/storygacha/list", "", ""))
 	if len(shop.Items) != 1 || shop.Items[0].StoryGachaID != tsStory || shop.Items[0].BookColor != "RED" || shop.Items[0].Title != "The Lantern Moth Tea House" ||
-		shop.Items[0].BannerURL != "cherry/storygacha/banner-lantern-moth-book.png" {
+		shop.Items[0].BannerURL != "cherry/storygacha/banner-lantern-moth-cover.png" {
 		t.Errorf("shop list %+v", shop.Items)
 	}
 	if zh := decodeResult[list](t, storyCall(http.MethodGet, "/v4/shop/storygacha/list", "", "zh-Hant, en;q=0.8")); zh.Items[0].Title != "燈蛾茶屋" {

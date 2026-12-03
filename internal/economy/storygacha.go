@@ -61,7 +61,7 @@ type StoryText map[string]string
 //	id             inside the Cherry block (CherryStoryFirst..Last); every id of the story is in it and unique
 //	book_color     RED, PURPLE, GREEN or BLUE (the book cover)
 //	title, desc    banner text
-//	banner         a picture name in data/storygacha (640x640 PNG)
+//	banner         a picture name in data/storygacha (440x640 PNG, the book cover's shape)
 //	bgm_item_code  the story's background music item code; "" = none
 //	price          Gems per pull from a step with choices (what the client sends back)
 //	secret_price   Gems per pull from the secret step

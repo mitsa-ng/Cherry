@@ -353,23 +353,23 @@ def scene_10():  # secret reward: a wish lantern rising
     return svg(W, 1380, b, d + GLOW)
 
 
-def banner():  # list banner 640x640: the client lays it over the book cover, so the art sits in the cover's gold
-    # frame (x 112-548, y 10-630 of the square as placed on storygacha_list_book*.png) and the rest is transparent
+def banner():  # list banner 440x640, the book cover's shape: Choose Story draws it at its size on the cover, the Story
+    # Book tab stretches it to the small cover (a square overflowed both, Simulator 2026-12-04)
     d = grad("bsky", [(0, "#3a2f6b"), (0.6, "#c0679a"), (1, "#ffc08a")])
-    d += '<clipPath id="frame"><rect x="112" y="10" width="436" height="620" rx="18"/></clipPath>'
-    b = '<rect width="640" height="640" fill="url(#bsky)"/>' + stars(8, 30, 300)
-    b += moon(470, 110, 36)
+    d += '<clipPath id="frame"><rect width="440" height="640" rx="18"/></clipPath>'
+    b = '<rect width="440" height="640" fill="url(#bsky)"/>' + stars(8, 22, 300)
+    b += moon(350, 105, 36)
     b += hill(430, "#6a4a7e", 40, 40, 640) + hill(500, "#4d3b6e", 30, 41, 640) + hill(570, "#33475f", 24, 42, 640)
-    b += teahouse(330, 520, .7) + string_lights(112, 300, 548, 330, 4, 30, 43)
-    b += moth(215, 210, .75) + fireflies(44, 8, (130, 250, 530, 560))
-    return svg(640, 640, f'<g clip-path="url(#frame)">{b}</g>', d + GLOW)
+    b += teahouse(220, 520, .7) + string_lights(0, 300, 440, 330, 4, 30, 43)
+    b += moth(105, 210, .75) + fireflies(44, 8, (20, 250, 420, 560))
+    return svg(440, 640, f'<g clip-path="url(#frame)">{b}</g>', d + GLOW)
 
 
 SCENES = {
     "scene-01-dusk-path": scene_01, "scene-02-tea-house": scene_02, "scene-03-glow-wood": scene_03,
     "scene-04-moon-pond": scene_04, "scene-05-inside": scene_05, "scene-06-porch-tea": scene_06,
     "scene-07-lanterns": scene_07, "scene-08-sunrise-hill": scene_08, "scene-09-star-window": scene_09,
-    "scene-10-wish-lantern": scene_10, "banner-lantern-moth-book": banner,
+    "scene-10-wish-lantern": scene_10, "banner-lantern-moth-cover": banner,
 }
 
 
