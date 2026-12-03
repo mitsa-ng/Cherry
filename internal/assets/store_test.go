@@ -172,6 +172,8 @@ func TestRouteParsing(t *testing.T) {
 		"/arts_diaryskin_tw_00007/common/UIImage_hd/avatar_photo_bg.png":  "static/DiarySkin/common/UIImage_hd/avatar_photo_bg.png",
 		"/arts_diaryskin_th_00007/00005/UIImage_hd/skin_info.json":        "static/DiarySkin/00005/UIImage_hd/skin_info.json",
 		"/arts_diaryskin_ko_00007/00016/UIImage_hd/skin_info.json":        "static/DiarySkin/00016/UIImage_hd/skin_info.json",
+		"/arts_chatting_00005/sticker_hd/ls_10_1.png":                     "cherry/chatting/sticker_hd/ls_10_1.png",
+		"/arts_chatting_00005/sticker_normal/ls_70_40.png":                "cherry/chatting/sticker_hd/ls_70_40.png",
 	}
 	for p, key := range files {
 		if got, ok := fileKey(p); !ok || got != key {
@@ -194,6 +196,10 @@ func TestRouteParsing(t *testing.T) {
 		"/arts_chatting_00005/action_hd/chatting_deco_action_..\\x.png",     // backslash
 		"/arts_chatting_abc/action_hd/chatting_deco_action_hello.png",       // version not digits
 		"/arts_chatting_00005/chatting_deco_action_hello.png",               // no action_hd folder
+		"/arts_chatting_00005/sticker_hd/ls_10_x.png",                       // sticker index not digits
+		"/arts_chatting_00005/sticker_hd/../ls_10_1.png",                    // traversal
+		"/arts_chatting_00005/sticker_big/ls_10_1.png",                      // unknown sticker folder
+		"/arts_chatting_00005/sticker_hd/ls_10_1.jpg",                       // not a png
 		"/arts_diaryskin_en_00007/00001/UIImage_hd/avatar_photo_bg.png",     // the common file is not under 00001
 		"/arts_diaryskin_en_00007/common/UIImage_hd/skin_info.json",         // skin_info.json is under numeric skins only
 		"/arts_diaryskin_en_00006/common/UIImage_hd/avatar_photo_bg.png",    // other version

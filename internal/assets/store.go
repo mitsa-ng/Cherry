@@ -756,6 +756,21 @@ func ChatActionFile(name string) bool {
 	return ok && safeRel(name)
 }
 
+// loungeStickerKey maps a Lounge sticker, sticker_hd/ls_<t>_<i>.png (or the sticker_normal form), to the Cherry-made sticker
+// cherry/chatting/sticker_hd/ls_<t>_<i>.png: no original survives (naot-server). The client scales the picture into its
+// cell, so the normal form gets the same file.
+func loungeStickerKey(tail string) (string, bool) {
+	dir, file, ok := strings.Cut(tail, "/")
+	if !ok || (dir != "sticker_hd" && dir != "sticker_normal") {
+		return "", false
+	}
+	t, i, ok := strings.Cut(strings.TrimSuffix(strings.TrimPrefix(file, "ls_"), ".png"), "_")
+	if !ok || !strings.HasPrefix(file, "ls_") || !strings.HasSuffix(file, ".png") || !isDigits(t) || !isDigits(i) {
+		return "", false
+	}
+	return "cherry/chatting/sticker_hd/" + file, true
+}
+
 // fileKey maps a streamed file route to its R2 key. /arts_<cat>_<lang>_<v>/<path> is static/<cat>/<path>;
 // /arts_item_<kind>_<id>/<file> is static/item/<kind>/<id>/<file>; /arts_chatting_<ch>/action_hd/<file> is
 // static/chatting/action_hd/<file> whatever the ch digits (the client reads the icon version raw, and the
@@ -792,6 +807,9 @@ func fileKey(p string) (string, bool) {
 		ver, tail, ok := strings.Cut(rest, "/")
 		if !ok || !isDigits(ver) {
 			return "", false
+		}
+		if key, ok := loungeStickerKey(tail); ok {
+			return key, true
 		}
 		file, ok := strings.CutPrefix(tail, "action_hd/")
 		if !ok || !ChatActionFile(file) {
