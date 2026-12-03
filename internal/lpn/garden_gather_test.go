@@ -140,8 +140,8 @@ func TestGardenSpotsPerMap(t *testing.T) {
 			t.Fatalf("non-gather decor serial %d accepted as gathering spot", serial)
 		}
 	}
-	if got := pbFieldsOf(t, gardenSpotList("0", noFishMap)); len(got.msgs[1]) != 15 {
-		t.Fatalf("no-fish map npc list = %d entries, want 15", len(got.msgs[1]))
+	if got := pbFieldsOf(t, gardenSpotList("0", noFishMap)); len(got.msgs[1]) != 14 {
+		t.Fatalf("no-fish map npc list = %d entries, want 14 (no event balloons)", len(got.msgs[1]))
 	}
 
 	// The owner's Garden shows noFishMap, so a fish begin there is refused (result 1, no reward).

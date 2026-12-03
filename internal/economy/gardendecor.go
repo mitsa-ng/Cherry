@@ -263,7 +263,7 @@ func GardenNPCsFor(ownerAid, stem string) []GardenPlacedNPC {
 	out := make([]GardenPlacedNPC, 0, len(gardenNPCSpecs))
 	for _, spec := range gardenNPCSpecs {
 		n, ok := byKind[spec.Kind]
-		if !ok {
+		if !ok || spec.Kind == "event" { // naot-server: no events are served, and the balloons only opened an empty list
 			continue
 		}
 		code := equipped[spec.Kind]

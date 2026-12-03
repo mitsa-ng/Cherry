@@ -37,8 +37,8 @@ func TestGardensNPCLayoutAndNudges(t *testing.T) {
 		return out
 	}
 	def := byKind("1908231803")
-	if len(def) != 15 {
-		t.Fatalf("default NPCs = %d, want 15", len(def))
+	if len(def) != 14 || def["event"].Kind != "" {
+		t.Fatalf("default NPCs = %d, want 15 less the event balloons (naot-server: no events)", len(def))
 	}
 	if def["house"].Item != "GUHO00005" || def["house"].X != 25 || def["house"].Y != 30 {
 		t.Fatalf("default house = %+v", def["house"])
