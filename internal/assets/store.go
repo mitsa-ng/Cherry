@@ -81,6 +81,7 @@ type Store struct {
 	overlayByVer map[int]*overlaySet       // the overlays of recent animation versions; guarded by loadMu
 	overlayVers  []int                     // overlayByVer's versions, oldest first
 	txLang       *txLangSet                // the tx language tables in use (txlang.go); guarded by loadMu
+	uiTw         *uiTwSet                  // the zh-TW ui overlay in use (uitw.go); guarded by loadMu
 }
 
 // Archive is the store the server reads original assets from (economy, thumbs, web). It is nil when
@@ -107,6 +108,11 @@ func LoadArchive() error {
 		log.Printf("cherry: converted items index: %v", err)
 	}
 	go s.Items()
+	go func() {
+		if err := s.LoadUITw(); err != nil {
+			log.Printf("cherry: ui tw overlay off: %v", err)
+		}
+	}()
 	if egress.Load() != nil {
 		go s.warm() // the redirect check reads only what is loaded; warm loads it
 	}
@@ -135,6 +141,8 @@ type state struct {
 	overlay *overlaySet       // the animation overlay these lists carry (overlay.go)
 	txIni   map[string]string // lang -> the tx list of a language with a table (txlang.go)
 	txLang  *txLangSet        // the language tables these lists carry
+	uiTwIni string            // the tw ui list when the overlay is on (uitw.go)
+	uiTw    *uiTwSet          // the zh-TW ui overlay these lists carry
 }
 
 // New returns a streaming store that reads cfg's bucket and keeps local copies under cacheDir.
@@ -210,10 +218,16 @@ func (s *Store) ServeRoute(w http.ResponseWriter, r *http.Request) bool {
 		if l, ok := st.txIni[iniLang(r.URL.Path)]; ok && cat == "tx" {
 			body = l
 		}
+		if cat == "ui" && st.uiTwIni != "" && iniLang(r.URL.Path) == "tw" {
+			body = st.uiTwIni
+		}
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		w.WriteHeader(http.StatusOK)
 		_, _ = io.WriteString(w, body)
 		return true
+	}
+	if s.serveUITw(w, r.URL.Path) {
+		return true // the zh-TW ui overlay: before the R2 file routes and the redirect
 	}
 	if s.serveTxLang(w, r.URL.Path) {
 		return true // Cherry-made language tables: before the R2 file routes and the redirect
@@ -284,7 +298,7 @@ func (s *Store) load() (*state, error) {
 // buildState makes the lists and checkresource2 from the indexes and the overlay in use. Caller holds loadMu.
 func (s *Store) buildState(mans []*Manifest, pm *PackManifest) *state {
 	st := &state{ini: make(map[string]string, len(Categories)), packs: make(map[string]string, len(pm.Entries)), keys: map[string]bool{},
-		mans: mans, pm: pm, overlay: s.overlay, txLang: s.txLang}
+		mans: mans, pm: pm, overlay: s.overlay, txLang: s.txLang, uiTw: s.uiTw}
 	for _, p := range pm.Entries {
 		st.packs[p.Dir+"/"+p.Name] = p.Key()
 		st.keys[p.Key()] = true
@@ -307,6 +321,9 @@ func (s *Store) buildState(mans []*Manifest, pm *PackManifest) *state {
 		}
 		if cat == "tx" {
 			st.txIni, versions[cat] = txLists(m, s.txLang)
+		}
+		if cat == "ui" {
+			st.uiTwIni, versions[cat] = uiTwList(m, s.uiTw)
 		}
 		st.ini[cat] = m.IniBody(packs)
 	}
