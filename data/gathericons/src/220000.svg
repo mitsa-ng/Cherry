@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">
+<defs><linearGradient id="d" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFC2DA"/><stop offset="1" stop-color="#E4558F"/></linearGradient><radialGradient id="g"><stop offset="0" stop-color="#F08CB4" stop-opacity="0.55"/><stop offset="1" stop-color="#F08CB4" stop-opacity="0"/></radialGradient></defs>
+<circle cx="48" cy="56" r="44" fill="url(#g)"/>
+<path d="M48,10 C48,10 21,42 21,61 A27,27 0 0 0 75,61 C75,42 48,10 48,10 Z" fill="url(#d)" stroke="#8E2A58" stroke-width="2.6" stroke-linejoin="round"/>
+<ellipse cx="0" cy="-6.5" rx="4.6" ry="6.5" fill="#FFE3EE" stroke="#B2486F" stroke-width="1.4" transform="translate(54 58) rotate(0)"/><ellipse cx="0" cy="-6.5" rx="4.6" ry="6.5" fill="#FFE3EE" stroke="#B2486F" stroke-width="1.4" transform="translate(54 58) rotate(72)"/><ellipse cx="0" cy="-6.5" rx="4.6" ry="6.5" fill="#FFE3EE" stroke="#B2486F" stroke-width="1.4" transform="translate(54 58) rotate(144)"/><ellipse cx="0" cy="-6.5" rx="4.6" ry="6.5" fill="#FFE3EE" stroke="#B2486F" stroke-width="1.4" transform="translate(54 58) rotate(216)"/><ellipse cx="0" cy="-6.5" rx="4.6" ry="6.5" fill="#FFE3EE" stroke="#B2486F" stroke-width="1.4" transform="translate(54 58) rotate(288)"/><circle cx="54" cy="58" r="3.4" fill="#F5C842" stroke="#B2486F" stroke-width="1"/>
+<path d="M33,56 Q32,46 40,38" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".7"/>
+<circle cx="35" cy="66" r="2.2" fill="#fff" opacity=".7"/>
+</svg>

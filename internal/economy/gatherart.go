@@ -13,6 +13,7 @@ import (
 	"strconv"
 	"strings"
 
+	"cherry/data"
 	"cherry/internal/assets"
 )
 
@@ -41,7 +42,7 @@ func readFishSilhouette() ([]byte, error) {
 const gatherIconSize = 96
 
 // gatherIconPrefix is the dp-cache prefix of the stand-ins; bump it when the drawing changes.
-const gatherIconPrefix = "gi1_"
+const gatherIconPrefix = "gi2_"
 
 // gatherTints are the Cherry-made colours of the shipped drops (gathering.json); any other material gets a colour from
 // its id.
@@ -74,8 +75,11 @@ func gatherIsFish(item int64) bool {
 	return slices.ContainsFunc(ActiveGathering().Drops["fish"], func(d GatherDrop) bool { return d.Item == item })
 }
 
-// gatherStandIn is the stand-in PNG of a known material, cached in dp-cache.
+// gatherStandIn is the stand-in PNG of a known material: the embedded Cherry-made icon, else a drawn one cached in dp-cache.
 func gatherStandIn(item int64) ([]byte, bool) {
+	if b, err := data.GatherIcons.ReadFile("gathericons/" + strconv.FormatInt(item, 10) + ".png"); err == nil {
+		return b, true
+	}
 	fish := gatherIsFish(item)
 	tint := gatherTint(item)
 	show := fmt.Sprintf("%d %t %v", gatherIconSize, fish, tint)

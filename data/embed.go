@@ -111,6 +111,12 @@ var GardensJSON []byte
 //go:embed menuicons/*.png
 var MenuIcons embed.FS
 
+// GatherIcons is one 96x96 PNG per Garden material (gathering.json drops and atelier goods), named <item id>.png; Cherry-made
+// art (gathericons/README.md), used by internal/economy as the stand-in when the store has no original.
+//
+//go:embed gathericons/*.png
+var GatherIcons embed.FS
+
 // StreamingJSON is the on-demand asset streaming switch (internal/assets). Streaming also needs
 // %LOCALAPPDATA%\Cherry\cloudflare.json; both are off by default.
 //

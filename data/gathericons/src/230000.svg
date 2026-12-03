@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96">
+<defs><linearGradient id="d" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF0A0"/><stop offset="1" stop-color="#F2A91E"/></linearGradient><radialGradient id="g"><stop offset="0" stop-color="#F5D04A" stop-opacity="0.55"/><stop offset="1" stop-color="#F5D04A" stop-opacity="0"/></radialGradient></defs>
+<circle cx="48" cy="56" r="44" fill="url(#g)"/>
+<path d="M48,10 C48,10 21,42 21,61 A27,27 0 0 0 75,61 C75,42 48,10 48,10 Z" fill="url(#d)" stroke="#9A6208" stroke-width="2.6" stroke-linejoin="round"/>
+<polygon points="54.0,46.0 57.2,54.6 66.4,55.0 59.2,60.7 61.6,69.5 54.0,64.5 46.4,69.5 48.8,60.7 41.6,55.0 50.8,54.6" fill="#FFFBE0" stroke="#B87A10" stroke-width="1.8" stroke-linejoin="round"/>
+<path d="M33,56 Q32,46 40,38" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".7"/>
+<circle cx="35" cy="66" r="2.2" fill="#fff" opacity=".7"/>
+</svg>

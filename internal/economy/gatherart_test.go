@@ -1,6 +1,7 @@
 package economy
 
 import (
+	"bytes"
 	"image"
 	"image/color"
 	"image/png"
@@ -10,12 +11,13 @@ import (
 	"path/filepath"
 	"testing"
 
+	"cherry/data"
 	"cherry/internal/testutil"
 	"cherry/internal/thumbs"
 )
 
 // A store that has the fish shadow only in the update lists' animation folder and no craft icons (a bucket built from a
-// device): a fish drop's catch picture is the shadow in its tint, another material a gem, the Bag's craft path answers
+// device): a material's picture is its embedded icon, an id without one a drawn fallback, the Bag's craft path answers
 // the same picture, and an unknown id stays 404. The Square fish picture finds the shadow there too.
 func TestGatherStandInIcons(t *testing.T) {
 	dir := t.TempDir()
@@ -44,28 +46,20 @@ func TestGatherStandInIcons(t *testing.T) {
 		h(rec, httptest.NewRequest(http.MethodGet, path, nil))
 		return rec
 	}
-	centre := func(rec *httptest.ResponseRecorder) color.NRGBA {
-		img, err := png.Decode(rec.Body)
-		if err != nil {
-			t.Fatalf("decode: %v", err)
-		}
-		b := img.Bounds()
-		return color.NRGBAModel.Convert(img.At(b.Dx()/2, b.Dy()/2)).(color.NRGBA)
-	}
 
+	want, err := data.GatherIcons.ReadFile("gathericons/130000.png")
+	if err != nil {
+		t.Fatal(err)
+	}
 	rec := get("/cherry/garden/items/item130000.png", HandleGatherImage)
-	if rec.Code != 200 || rec.Header().Get("Content-Type") != "image/png" {
-		t.Fatalf("Golden Carp icon = %d", rec.Code)
+	if rec.Code != 200 || rec.Header().Get("Content-Type") != "image/png" || !bytes.Equal(rec.Body.Bytes(), want) {
+		t.Fatalf("Golden Carp icon = %d, want the embedded PNG", rec.Code)
 	}
-	if c := centre(rec); c != rgbHex(0xF2B632) {
-		t.Errorf("Golden Carp centre = %v, want its tint", c)
-	}
-	rec = get("/cherry/garden/items/item310000.png", HandleGatherImage)
-	if rec.Code != 200 {
-		t.Fatalf("Star Fragment icon = %d", rec.Code)
-	}
-	if c := centre(rec); c.A != 255 {
-		t.Errorf("Star Fragment centre = %v, want the gem", c)
+	// An id with no embedded icon still gets the drawn fallback: the fish shadow in its colour, else a gem.
+	if b, ok := gatherStandIn(999999); !ok || bytes.Equal(b, want) {
+		t.Error("unknown id has no drawn fallback")
+	} else if img, err := png.Decode(bytes.NewReader(b)); err != nil || color.NRGBAModel.Convert(img.At(48, 48)).(color.NRGBA).A != 255 {
+		t.Errorf("fallback gem centre: %v", err)
 	}
 	if rec := get("/cherry/garden/items/item999999.png", HandleGatherImage); rec.Code != 404 {
 		t.Errorf("unknown material = %d, want 404", rec.Code)
