@@ -210,7 +210,7 @@ func TestStoryGachaListsAndDetail(t *testing.T) {
 	}
 	shop := decodeResult[list](t, storyCall(http.MethodGet, "/v4/shop/storygacha/list", "", ""))
 	if len(shop.Items) != 1 || shop.Items[0].StoryGachaID != tsStory || shop.Items[0].BookColor != "RED" || shop.Items[0].Title != "The Lantern Moth Tea House" ||
-		shop.Items[0].BannerURL != "cherry/storygacha/banner-lantern-moth-cover.png" {
+		shop.Items[0].BannerURL != "cherry/storygacha/banner-lantern-moth-list.png" {
 		t.Errorf("shop list %+v", shop.Items)
 	}
 	if zh := decodeResult[list](t, storyCall(http.MethodGet, "/v4/shop/storygacha/list", "", "zh-Hant, en;q=0.8")); zh.Items[0].Title != "燈蛾茶屋" {

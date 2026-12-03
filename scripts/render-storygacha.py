@@ -11,6 +11,7 @@ The lower third of every scene stays calm: the client lays its text box over it.
 """
 
 import argparse
+import base64
 import pathlib
 import random
 import subprocess
@@ -365,11 +366,17 @@ def banner():  # list banner 440x640, the book cover's shape: Choose Story draws
     return svg(440, 640, f'<g clip-path="url(#frame)">{b}</g>', d + GLOW)
 
 
+def list_banner():  # Choose Story banner 640x640: the cover art inside the big book's gold frame, the rest transparent
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="640" height="640" '
+            f'viewBox="0 0 640 640"><image x="112" y="10" width="436" height="620" preserveAspectRatio="none" '
+            f'xlink:href="data:image/png;base64,{base64.b64encode((OUT / "banner-lantern-moth-cover.png").read_bytes()).decode()}"/></svg>')
+
+
 SCENES = {
     "scene-01-dusk-path": scene_01, "scene-02-tea-house": scene_02, "scene-03-glow-wood": scene_03,
     "scene-04-moon-pond": scene_04, "scene-05-inside": scene_05, "scene-06-porch-tea": scene_06,
     "scene-07-lanterns": scene_07, "scene-08-sunrise-hill": scene_08, "scene-09-star-window": scene_09,
-    "scene-10-wish-lantern": scene_10, "banner-lantern-moth-cover": banner,
+    "scene-10-wish-lantern": scene_10, "banner-lantern-moth-cover": banner, "banner-lantern-moth-list": list_banner,
 }
 
 

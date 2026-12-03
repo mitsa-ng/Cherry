@@ -61,7 +61,10 @@ type StoryText map[string]string
 //	id             inside the Cherry block (CherryStoryFirst..Last); every id of the story is in it and unique
 //	book_color     RED, PURPLE, GREEN or BLUE (the book cover)
 //	title, desc    banner text
-//	banner         a picture name in data/storygacha (440x640 PNG, the book cover's shape)
+//	banner         a picture name in data/storygacha (440x640 PNG, the book cover's shape): the Story Book tab stretches
+//	               it over the small book
+//	list_banner    the Choose Story picture (640x640 PNG): the list stretches it to the width of its cell over the big
+//	               book, so the art sits in the cover's gold frame (x 112-548, y 10-630) and the rest is transparent
 //	bgm_item_code  the story's background music item code; "" = none
 //	price          Gems per pull from a step with choices (what the client sends back)
 //	secret_price   Gems per pull from the secret step
@@ -74,6 +77,7 @@ type StoryBook struct {
 	Title         StoryText       `json:"title"`
 	Desc          StoryText       `json:"desc"`
 	Banner        string          `json:"banner"`
+	ListBanner    string          `json:"list_banner"`
 	BGMItemCode   string          `json:"bgm_item_code"`
 	Price         int64           `json:"price"`
 	SecretPrice   int64           `json:"secret_price"`
@@ -188,8 +192,10 @@ func checkStoryBook(b *StoryBook, used map[int64]bool) error {
 	if err := checkStoryText(b.Desc, "desc"); err != nil {
 		return err
 	}
-	if _, err := fs.Stat(data.StoryGachaArt, "storygacha/"+b.Banner); err != nil {
-		return fmt.Errorf("banner %q is not a picture in data/storygacha", b.Banner)
+	for _, f := range []string{b.Banner, b.ListBanner} {
+		if _, err := fs.Stat(data.StoryGachaArt, "storygacha/"+f); f == "" || err != nil {
+			return fmt.Errorf("banner %q is not a picture in data/storygacha", f)
+		}
 	}
 	if b.BGMItemCode != "" && len(b.BGMItemCode) != 9 {
 		return fmt.Errorf("bgm_item_code %q must be empty or a 9-character item code", b.BGMItemCode)
@@ -551,6 +557,7 @@ func handleStoryGachaList(w http.ResponseWriter, r *http.Request) {
 	rows := []any{}
 	for _, b := range ActiveStoryGacha().Stories {
 		row := storyBannerRow(b, lang)
+		row["gachaMainBannerImageUrl"] = storyArtPrefix + b.ListBanner
 		row["bgmItemCode"], row["startYmdt"], row["endYmdt"] = b.BGMItemCode, "0", storyEndYmdt(NowFunc())
 		rows = append(rows, row)
 	}
