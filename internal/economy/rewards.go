@@ -14,6 +14,7 @@ import (
 // mailbox rules.
 //
 //	welcome_gems      credited once per account by the welcome gift
+//	welcome_currencies  credited with it, once, to each other currency: Cash, Face tickets, Smiles, Boss Coins, Ride Points
 //	quests[]          {id, key, name, desc, gems}: the daily quests (quests.go). id is the QuestId the
 //	                  client sends back, keep it above the client's own codes. key is a progress key the
 //	                  game code passes to MarkQuest (questTriggers lists them); keys stay unique. Exactly
@@ -33,6 +34,7 @@ import (
 type Rewards struct {
 	opdata.Provenance
 	WelcomeGems  int64             `json:"welcome_gems"`
+	WelcomeAll   int64             `json:"welcome_currencies,omitempty"`
 	Quests       []QuestDef        `json:"quests"`
 	EventQuests  []EventQuest      `json:"event_quests"`
 	Requests     []RepeatQuestDef  `json:"requests,omitempty"`
@@ -164,6 +166,8 @@ func checkRewards(r *Rewards) error {
 	switch {
 	case r.WelcomeGems < 0:
 		return errors.New("welcome_gems must not be negative")
+	case r.WelcomeAll < 0:
+		return errors.New("welcome_currencies must not be negative")
 	case r.Hearts.Base < 1:
 		return errors.New("hearts.base must be at least 1")
 	case r.Hearts.Quest < 1 || r.Hearts.Quest > r.Hearts.Base:

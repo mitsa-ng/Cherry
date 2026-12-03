@@ -124,7 +124,7 @@ func Balances(aid string) (gems, cash int64, ok bool) {
 // HandleWelcomeGift serves POST create/complete (tutorialDone, ResTutorialDoneWithCachePolicy
 // @0x1a5e918: status asBool, rewardCoin asInt only when status is true). The client retries
 // forever on 404 and shows a network-error dialog + retry on status:false, so this always
-// answers status:true. The 300 Gems are credited once per account; repeats and an unknown
+// answers status:true. The welcome Gems (and welcome_currencies of every other currency) are credited once per account; repeats and an unknown
 // requester get rewardCoin 0. The request directly follows create/avatar, so without an
 // AV_AUTH match the newest account is the requester in lab-guest. In identity mode there is no
 // fallback: a request without a known token gets the same noGift reply and acts on no account.
@@ -141,7 +141,9 @@ func HandleWelcomeGift(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	prev := *acc
-	lines, err := store.SpendLocked(acc, store.LedgerDeltas{Gems: ActiveRewards().WelcomeGems}, "welcome gift")
+	rw := ActiveRewards()
+	n := rw.WelcomeAll
+	lines, err := GrantLocked(acc, StaffGrant{Gems: rw.WelcomeGems, Cash: n, FaceTickets: n, Smiles: n, BossCoins: n, RidePoints: n}, "welcome gift", time.Now())
 	acc.Welcomed = true
 	if err == nil {
 		err = store.SaveLocked(lines, acc)
@@ -153,7 +155,7 @@ func HandleWelcomeGift(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	store.AccountsMu.Unlock()
-	httpx.WriteJSON(w, http.StatusOK, fmt.Sprintf(`{"result":{"status":true,"rewardCoin":%d}}`, ActiveRewards().WelcomeGems))
+	httpx.WriteJSON(w, http.StatusOK, fmt.Sprintf(`{"result":{"status":true,"rewardCoin":%d}}`, rw.WelcomeGems))
 }
 
 // ResFaceShopOwnVoucherCount @0x1b2c6a4 reads result.voucherCount via asInt.
