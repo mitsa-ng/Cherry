@@ -225,7 +225,7 @@ func TestStoryGachaListsAndDetail(t *testing.T) {
 	}
 
 	d := decodeResult[tsInfo](t, storyCall(http.MethodGet, fmt.Sprintf("/v4/shop/storygacha/detail/%d", tsStory), "", "zh-Hant"))
-	if d.StoryGachaID != tsStory || d.GachaTitle != "燈蛾茶屋" || d.Step == nil || d.SecretStep != nil || d.StartYmdt != "0" || d.EndYmdt != "0" {
+	if d.StoryGachaID != tsStory || d.GachaTitle != "燈蛾茶屋" || d.Step == nil || d.SecretStep != nil || d.StartYmdt != "" || d.EndYmdt != "" {
 		t.Fatalf("detail %+v", d)
 	}
 	s := d.Step

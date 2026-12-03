@@ -471,7 +471,7 @@ func storyStepReply(b *StoryBook, s *StoryStep, p store.StoryProgress, lang stri
 // storyInfoReply is stStoryGachaStoryInfo: the story with one step to play, and the secret step when it is open.
 func storyInfoReply(b *StoryBook, step *StoryStep, secretOpen bool, p store.StoryProgress, lang string) map[string]any {
 	out := map[string]any{"storyGachaId": b.ID, "gachaTitle": b.Title.pick(lang), "bgmItemCode": b.BGMItemCode,
-		"startYmdt": "0", "endYmdt": "0", "storyGachaStep": storyStepReply(b, step, p, lang)}
+		"startYmdt": "", "endYmdt": "", "storyGachaStep": storyStepReply(b, step, p, lang)}
 	if sec := b.secretStep(); sec != nil && secretOpen {
 		out["storyGachaSecretStep"] = storyStepReply(b, sec, p, lang)
 	}
@@ -543,7 +543,7 @@ func handleStoryGachaList(w http.ResponseWriter, r *http.Request) {
 	rows := []any{}
 	for _, b := range ActiveStoryGacha().Stories {
 		row := storyBannerRow(b, lang)
-		row["bgmItemCode"], row["startYmdt"], row["endYmdt"] = b.BGMItemCode, "0", "0"
+		row["bgmItemCode"], row["startYmdt"], row["endYmdt"] = b.BGMItemCode, "", "" // "0" printed "~1970/1/1" under the banner
 		rows = append(rows, row)
 	}
 	httpx.WriteObj(w, map[string]any{"result": map[string]any{"items": rows}})
