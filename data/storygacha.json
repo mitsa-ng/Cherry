@@ -7,7 +7,7 @@
       "book_color": "RED",
       "title": {"zh-Hant": "燈蛾茶屋", "en": "The Lantern Moth Tea House"},
       "desc": {"zh-Hant": "跟著發光的小燈，走進月光下的茶屋。", "en": "Follow a glowing little moth to a tea house under the moon."},
-      "banner": "banner-lantern-moth.png",
+      "banner": "banner-lantern-moth-book.png",
       "bgm_item_code": "",
       "price": 50,
       "secret_price": 200,

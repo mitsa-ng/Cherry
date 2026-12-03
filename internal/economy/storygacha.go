@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"cherry/data"
 	"cherry/internal/httpx"
@@ -471,7 +472,7 @@ func storyStepReply(b *StoryBook, s *StoryStep, p store.StoryProgress, lang stri
 // storyInfoReply is stStoryGachaStoryInfo: the story with one step to play, and the secret step when it is open.
 func storyInfoReply(b *StoryBook, step *StoryStep, secretOpen bool, p store.StoryProgress, lang string) map[string]any {
 	out := map[string]any{"storyGachaId": b.ID, "gachaTitle": b.Title.pick(lang), "bgmItemCode": b.BGMItemCode,
-		"startYmdt": "", "endYmdt": "", "storyGachaStep": storyStepReply(b, step, p, lang)}
+		"startYmdt": "0", "endYmdt": storyEndYmdt(NowFunc()), "storyGachaStep": storyStepReply(b, step, p, lang)}
 	if sec := b.secretStep(); sec != nil && secretOpen {
 		out["storyGachaSecretStep"] = storyStepReply(b, sec, p, lang)
 	}
@@ -505,6 +506,13 @@ func trailingInts(path, prefix string, n int) ([]int64, bool) {
 }
 
 // ---- GET handlers ----
+
+// storyEndYmdt is the end date the banner prints ("~<date>"): the client always prints one ("0" read as 1970/1/1), and a
+// story never ends, so it names the last second of the current month (epoch milliseconds, like the shop's sellingEnd).
+func storyEndYmdt(now time.Time) string {
+	y, m, _ := now.Date()
+	return strconv.FormatInt(time.Date(y, m+1, 1, 0, 0, 0, 0, now.Location()).Add(-time.Second).UnixMilli(), 10)
+}
 
 func storyBannerRow(b StoryBook, lang string) map[string]any {
 	return map[string]any{"storyGachaId": b.ID, "gachaMainBannerImageUrl": storyArtPrefix + b.Banner, "gachaTitle": b.Title.pick(lang),
@@ -543,7 +551,7 @@ func handleStoryGachaList(w http.ResponseWriter, r *http.Request) {
 	rows := []any{}
 	for _, b := range ActiveStoryGacha().Stories {
 		row := storyBannerRow(b, lang)
-		row["bgmItemCode"], row["startYmdt"], row["endYmdt"] = b.BGMItemCode, "", "" // "0" printed "~1970/1/1" under the banner
+		row["bgmItemCode"], row["startYmdt"], row["endYmdt"] = b.BGMItemCode, "0", storyEndYmdt(NowFunc())
 		rows = append(rows, row)
 	}
 	httpx.WriteObj(w, map[string]any{"result": map[string]any{"items": rows}})
