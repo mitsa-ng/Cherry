@@ -5,6 +5,7 @@ import (
 	"net"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"cherry/internal/httpx"
@@ -20,13 +21,23 @@ import (
 
 const maxRefetchWindow = 12 * time.Hour
 
-// aliasAnimation renders the animation list with the aliased pack records and its version.
-func aliasAnimation(m *Manifest, ov *overlaySet, packs []PackEntry) (string, int) {
-	alias := make([]PackEntry, len(packs))
+// PackGeneration is how many "./" every pack record carries. Bump it to make every client download all map packs once
+// more (about 32 MB): the clients whose packs the game's Optimize deleted get them back. Generation 1 since 2026-12-03.
+const PackGeneration = 1
+
+// aliasPacks is packs listed under generation gen: "<gen x ./><name>" (the same file to the client and the server).
+func aliasPacks(packs []PackEntry, gen int) []PackEntry {
+	out := make([]PackEntry, len(packs))
 	for i, p := range packs {
-		p.Name = "./" + p.Name
-		alias[i] = p
+		p.Name = strings.Repeat("./", gen) + p.Name
+		out[i] = p
 	}
+	return out
+}
+
+// aliasAnimation renders the animation list with the packs of the next generation (a refetch window) and its version.
+func aliasAnimation(m *Manifest, ov *overlaySet, packs []PackEntry) (string, int) {
+	alias := aliasPacks(packs, PackGeneration+1)
 	m = &Manifest{Cat: m.Cat, Entries: withOverlay(m.Entries, ov)}
 	return m.IniBody(alias), AnimationVersion(m.Entries, alias)
 }

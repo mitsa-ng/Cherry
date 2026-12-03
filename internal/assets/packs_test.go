@@ -119,7 +119,7 @@ func TestAnimationListCarriesPackRecordsAfterOwnRecords(t *testing.T) {
 		t.Fatalf("records = %d, want %d", len(lines), len(entries["animation"])+len(packs))
 	}
 	for i, p := range packs {
-		want := fmt.Sprintf("[start=1,end=1,size=%d,/../%s/%s:version=%s]", p.Size, p.Dir, p.Name, p.MD5)
+		want := fmt.Sprintf("[start=1,end=1,size=%d,/../%s/%s%s:version=%s]", p.Size, p.Dir, strings.Repeat("./", PackGeneration), p.Name, p.MD5)
 		if got := lines[len(entries["animation"])+i]; got != want {
 			t.Fatalf("pack record %d = %q, want %q", i, got, want)
 		}
@@ -146,7 +146,7 @@ func TestAnimationVersionFollowsPacks(t *testing.T) {
 	s, _ := webStore(t, f)
 	rec := httptest.NewRecorder()
 	s.WriteCheckResource2(rec)
-	if want := `"animation":"` + strconv.Itoa(AnimationVersion(anim, packs)) + `"`; !strings.Contains(rec.Body.String(), want) {
+	if want := `"animation":"` + strconv.Itoa(AnimationVersion(anim, aliasPacks(packs, PackGeneration))) + `"`; !strings.Contains(rec.Body.String(), want) {
 		t.Fatalf("checkresource2 = %s, want %s", rec.Body.String(), want)
 	}
 }

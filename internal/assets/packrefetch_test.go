@@ -42,11 +42,11 @@ func TestPackRefetchWindow(t *testing.T) {
 	}
 	list, check := listAs(t, s, "1.2.3.4"), checkAs(s, "1.2.3.4")
 	p := packs[23]
-	want := "[start=1,end=1,size=" + strconv.FormatInt(p.Size, 10) + ",/../" + p.Dir + "/./" + p.Name + ":version=" + strings.ToUpper(p.MD5) + "]"
-	if !strings.Contains(list, want) || strings.Contains(list, "/../"+p.Dir+"/"+p.Name+":") {
+	want := "[start=1,end=1,size=" + strconv.FormatInt(p.Size, 10) + ",/../" + p.Dir + "/" + strings.Repeat("./", PackGeneration+1) + p.Name + ":version=" + strings.ToUpper(p.MD5) + "]"
+	if !strings.Contains(list, want) || strings.Contains(list, "/../"+p.Dir+"/"+strings.Repeat("./", PackGeneration)+p.Name+":") {
 		t.Errorf("armed list lacks %s", want)
 	}
-	if check == plainCheck || strings.Contains(check, `"animation":"`+strconv.Itoa(AnimationVersion(entries["animation"], packs))+`"`) {
+	if check == plainCheck || strings.Contains(check, `"animation":"`+strconv.Itoa(AnimationVersion(entries["animation"], aliasPacks(packs, PackGeneration)))+`"`) {
 		t.Errorf("armed checkresource2 = %s, plain %s", check, plainCheck)
 	}
 	if strings.Replace(check, `"animation":"`, "", 1) == "" || strings.Count(check, `"sound"`) != 1 {
@@ -73,6 +73,7 @@ func TestPackAliasURLsServe(t *testing.T) {
 	w := packs[23]
 	for _, target := range []string{
 		"/arts_animation_tw_00001/../world/./" + w.Name,
+		"/arts_animation_tw_00001/../world/././" + w.Name, // generation 2 (a refetch window over PackGeneration 1)
 		"/world/" + w.Name,
 	} {
 		rec, ok := get(t, s, target)

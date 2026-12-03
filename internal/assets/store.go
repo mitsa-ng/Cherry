@@ -327,7 +327,7 @@ func (s *Store) buildState(mans []*Manifest, pm *PackManifest) *state {
 		versions[cat] = mans[i].Version
 		m := mans[i]
 		if cat == "animation" { // the map packs and the overlay are listed with the animation category only
-			packs = pm.Entries
+			packs = aliasPacks(pm.Entries, PackGeneration)
 			m = &Manifest{Cat: cat, Entries: withOverlay(m.Entries, s.overlay)}
 			versions[cat] = AnimationVersion(m.Entries, packs)
 			if s.overlay != nil {
@@ -345,6 +345,9 @@ func (s *Store) buildState(mans []*Manifest, pm *PackManifest) *state {
 	st.check = checkResource2Body(versions)
 	if len(pm.Entries) > 0 {
 		st.aliasIni, versions["animation"] = aliasAnimation(st.mans[0], s.overlay, pm.Entries)
+		if s.overlay != nil {
+			s.rememberOverlay(versions["animation"], s.overlay) // a window's client asks the overlay under this version
+		}
 		st.aliasCheck = checkResource2Body(versions)
 	}
 	return st
@@ -729,7 +732,10 @@ func packRel(p string) (string, bool) {
 		if !animationDir(p[:i]) {
 			return "", false
 		}
-		p = strings.ReplaceAll(p[i+3:], "/./", "/") // the alias form /../world/./x (packrefetch.go)
+		p = p[i+3:]
+		for strings.Contains(p, "/./") { // the generation forms /../world/././x (packrefetch.go)
+			p = strings.ReplaceAll(p, "/./", "/")
+		}
 	}
 	rest, ok := strings.CutPrefix(p, "/")
 	if !ok {
