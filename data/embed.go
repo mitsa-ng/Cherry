@@ -248,3 +248,9 @@ var ItemLabelsJSON []byte
 //
 //go:embed text_i18n.json
 var TextI18nJSON []byte
+
+// InteriorStandIns are the stand-in sprites for room items without art (internal/assets/placeholder.go): PNGs named
+// <group>_<name>.png, drawn by interiorstandins/src/gen.py (SVG sources beside it).
+//
+//go:embed interiorstandins/*.png
+var InteriorStandIns embed.FS
