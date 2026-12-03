@@ -621,12 +621,8 @@ func TestDyeBaseShopAnimalsAndBuy(t *testing.T) {
 
 // TestDyeBaseShopMenuRow: the Dye Base Shop row is listed, labelled and pictured.
 func TestDyeBaseShopMenuRow(t *testing.T) {
-	last, _ := homeRowOf("goSomewhere(colorantBaseShop)")
-	if last.LinkType != "goSomewhere(colorantBaseShop)" || last.Name != "Dye Base Shop" || last.Image != "cherry/menu/palette.png" {
-		t.Fatalf("last menu row = %+v", last)
-	}
-	if rec := serve(t, http.MethodGet, "/"+last.Image); rec.Code != http.StatusOK {
-		t.Fatalf("GET /%s: %d", last.Image, rec.Code)
+	if _, ok := homeRowOf("goSomewhere(colorantBaseShop)"); ok {
+		t.Fatal("naot-server: the Dye Base Shop opens from Dye Shop's tab, not a home row")
 	}
 }
 

@@ -311,7 +311,7 @@ func TestSpinPlayRefusesWithoutChange(t *testing.T) {
 // Cherry-made labels and pictures, and the two spin pictures are served.
 func TestSpinMenuRowsAndPictures(t *testing.T) {
 	want := map[string]string{"goSomewhere(luckyspin)": "Lucky Spin", "goSomewhere(jackpotspin)": "Jackpot Spin",
-		"goSomewhere(loungeChat)": "", "goSomewhere(colorantBaseShop)": "", "goSomewhere(circle)": "",
+		"goSomewhere(loungeChat)": "", "goSomewhere(circle)": "",
 		"goSomewhere(treasureWorld)": "Treasure World", "goSomewhere(avatarChat)": "Chat"}
 	seen := 0
 	for _, row := range homeIconRows() {

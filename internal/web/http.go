@@ -103,19 +103,17 @@ const badgeInfosBody = `{"result":{"NEWS":0,"CHAT":0,"NFRD":0,"IFRD":0,"GIFT":0,
 // (player request, Omatsuri "Quality of life suggestions" 4). The link type selects the client's screen and the row
 // id is its position, so both stay in code; each row's label is operator data (data/menu.json). Link types
 // that cannot work, are not implemented yet, or are real money/ads were removed on 2026-10-28 (user decision);
-// PLAN "Home menu" -> "Removed MENU rows" lists each with its reason.
+// PLAN "Home menu" -> "Removed MENU rows" lists each with its reason. naot-server 2026-12-04 also drops the rows another
+// screen already opens: Profile Edit (the profile page), Add Friends and Invitation (the Friends page; no invite URL is
+// served), Room Edit (the room menu), Garden Cloud Edit (the Garden editor), Dye Base Shop and Dye Inventory (Dye Shop's tabs),
+// Mini Pet Book (the Pet Shop button), Butler Skins (the Butler Shop), Quest (the HUD button), Postbox (the Garden mailbox),
+// More Shop (its shops are rows; More Gacha opens the gacha) and More Events (no events are served).
 var homeLinks = []string{
 	"goSomewhere(closet)",
 	"goSomewhere(fashionShop)",
 	"goSomewhere(faceShop)",
-	"goSomewhere(butlerSkinSelect)",
-	"goSomewhere(colorantBaseShop)",
 	"goSomewhere(myfriends)",
 	"goSomewhere(diary)",
-	"goSomewhere(profileedit)",
-	"goSomewhere(addfriends)",
-	"goSomewhere(invitation)",
-	"goSomewhere(postbox)",
 	"goSomewhere(recommendPostList)",
 	"goSomewhere(loungeChat)",
 	"goSomewhere(circle)",
@@ -124,10 +122,8 @@ var homeLinks = []string{
 	"goSomewhere(otherRoom)",
 	"goSomewhere(interiorShop)",
 	"goSomewhere(modelhouse)",
-	"goSomewhere(roomEdit)",
 	"goSomewhere(randomRoom)",
 	"goSomewhere(roompartyInvite)",
-	"goSomewhere(colorantInven)",
 	"goSomewhere(gachaShop)",
 	"goSomewhere(gachaCatg)",
 	"goSomewhere(gachaCatgNotap)",
@@ -147,21 +143,16 @@ var homeLinks = []string{
 	"goSomewhere(colorantShop)",
 	"goSomewhere(square)",
 	"goSomewhere(minipetShop)",
-	"goSomewhere(minipetBook)",
 	"goSomewhere(viplounge)",
-	"goSomewhere(quest)",
 	"goSomewhere(attendance)",
 	"goSomewhere(jackpotspin)",
 	"goSomewhere(gardenedit)",
-	"goSomewhere(gardeneditcloud)",
 	"goSomewhere(bag)",
 	"goSomewhere(factory)",
 	"goSomewhere(randomGarden)",
 	"goSomewhere(treasureWorld)",
 	"goSomewhere(setting)",
-	"goSomewhere(subMoreShop)",
 	"goSomewhere(subMoreGacha)",
-	"goSomewhere(subMoreEvent)",
 	"goSomewhere(subMoreGame)",
 	"goSomewhere(cherrytip)",
 }
