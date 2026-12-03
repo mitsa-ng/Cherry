@@ -47,7 +47,7 @@ type seasonPopupJSON struct {
 
 // popupLinks are the goSomewhere names of the native scenes a popup button or a Garden icon may open. They are the home
 // menu rows (web.homeIconRows) that Cherry already serves; the router maps an unknown name to index 0.
-var popupLinks = []string{"closet", "diary", "myRoom", "interiorShop", "fashionShop", "gachaShop", "faceShop", "minipetShop"}
+var popupLinks = []string{"closet", "diary", "myRoom", "interiorShop", "fashionShop", "gachaShop", "faceShop", "minipetShop", "setting"}
 
 // isNativeLink reports whether link is goSomewhere(<name>) with <name> in popupLinks. The WebView links
 // (html, event) and any other name fail it.
