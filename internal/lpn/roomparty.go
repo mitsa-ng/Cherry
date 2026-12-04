@@ -1715,15 +1715,15 @@ func (s *roomPartySession) relay(msgid uint16, data []byte) error {
 	return nil
 }
 
-// vipLoungeHostAID is the host of the VIP Lounge (MENU row 50, scene 304): the constant that
+// VipLoungeHostAID is the host of the VIP Lounge (MENU row 50, scene 304): the constant that
 // NaBrandManager::NaBrandManager (0x194fa90) stores at this+408 and CSceneChange::DivideRoomScene
 // (0x1c8b904) sends as room/enter. It is not an account. The client has no VIP check on that path (the
 // non-VIP popup's "Go to the VIP Garden", NaVipLoungeNoneVipPopup::CButtonHandler case 27, uses it too),
 // so it is served as a free visit to an empty lounge; VIP membership itself stays unserved.
 // ponytail: default empty room, no lounge decor; add a Cherry-made layout when wanted.
 const (
-	vipLoungeHostAID = "1145205883351836906"
-	vipLoungeName    = "Cherry VIP Lounge"
+	VipLoungeHostAID = "1145205883351836906"
+	VipLoungeName    = "Cherry VIP Lounge"
 )
 
 // HandleRoom serves GET /v4/room/myroom/<LEVEL> and /v4/room/enter/<aid>/<LEVEL>:
@@ -1747,8 +1747,8 @@ func HandleRoom(w http.ResponseWriter, r *http.Request) {
 		level = parts[2]
 		if parts[1] == store.FriendAID {
 			name = store.FriendName()
-		} else if parts[1] == vipLoungeHostAID {
-			name, lounge = vipLoungeName, true
+		} else if parts[1] == VipLoungeHostAID {
+			name, lounge = VipLoungeName, true
 		} else if acc, ok := store.AccountByAvatarID(parts[1]); ok {
 			name, decorAID = acc.Name, parts[1]
 		} else {

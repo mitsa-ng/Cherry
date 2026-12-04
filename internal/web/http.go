@@ -1242,6 +1242,10 @@ func handleAvatarInfo(w http.ResponseWriter, r *http.Request) {
 	} else if id == store.FriendAID {
 		info.Name = store.FriendName()
 		info.Items = store.AvatarItemsFromCodes(workableLook("FEMALE"))
+	} else if id == lpn.VipLoungeHostAID {
+		// The lounge host is drawn from this reply; with no items it stood there naked.
+		info.Name = lpn.VipLoungeName
+		info.Items = store.AvatarItemsFromCodes(workableLook("FEMALE"))
 	} else if sex, ok := store.ActiveProfiles().CloneAvatars[id]; ok {
 		// The four clone avatars the create flow asks for (NaCreateLayer::InitCloneAvatars); their
 		// synthesized appearance is operator data (profiles.json): clone_looks where given, else the sex's look.
