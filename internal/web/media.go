@@ -352,7 +352,9 @@ func handleMediaUploadIn(w http.ResponseWriter, r *http.Request, dir string, sto
 		return
 	}
 	defer imageFile.Close()
-	if picture {
+	// naot-server: a profile picture may be a player's own photo (Raspberry QoL profile-head-photo), so only My Room
+	// thumbnails must look like the client's render; a profile upload still needs the client marks and a decodable image.
+	if picture && kind != mediaProfile {
 		// On the received bytes, before any compression: a re-encoded picture would no longer look like the client's.
 		raw, err := io.ReadAll(io.LimitReader(imageFile, maxReceive+1))
 		if err != nil {

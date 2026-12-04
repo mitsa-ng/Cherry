@@ -14,8 +14,8 @@ import (
 )
 
 // The stock client renders its own profile pictures (a 150x150 head, and a 260x260 whole body on white) and My Room
-// thumbnails (200x200), and uploads them as 8-bit RGBA PNGs. A player cannot pick a photo in the game, so a profile or
-// room upload, and a profile save, that does not look like the client's render is refused. The encoder families are
+// thumbnails (200x200), and uploads them as 8-bit RGBA PNGs. A room upload that does not look like the client's render is
+// refused; on naot-server a profile upload may be the player's own photo (media.go), so it is not checked here. The encoder families are
 // the ones every stored client picture of 2026-12-01 follows: family A is the Android (libpng) encoder, family B the
 // Apple (ImageIO) one.
 

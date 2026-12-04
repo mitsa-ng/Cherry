@@ -567,3 +567,18 @@ func TestUploadMaxTotalBytesConfigurable(t *testing.T) {
 		t.Fatalf("profile upload after raising global cap = %d %s, want 200", profRec.Code, profRec.Body.String())
 	}
 }
+
+// TestProfileUploadTakesAPlayerPhoto (naot-server): a profile picture may be the player's own JPEG photo, while a My
+// Room thumbnail must still look like the client's render.
+func TestProfileUploadTakesAPlayerPhoto(t *testing.T) {
+	twoAccounts(t)
+	uploadConfig(t, config.Config{AuthMode: config.AuthDevFake})
+	base := t.TempDir()
+	photo := diaryTestImage(t, "jpeg", 640, 480, 16)
+	if rec := uploadKindAs(t, filepath.Join(base, "profile"), mediaProfile, "tok1", "1001", "1760000700", photo); rec.Code != http.StatusOK {
+		t.Fatalf("profile photo upload = %d %s, want 200", rec.Code, rec.Body.String())
+	}
+	if rec := uploadKindAs(t, filepath.Join(base, "room"), mediaRoom, "tok1", "1001", "1760000701", photo); rec.Code != http.StatusBadRequest {
+		t.Fatalf("room photo upload = %d, want 400", rec.Code)
+	}
+}
