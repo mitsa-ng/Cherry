@@ -76,7 +76,8 @@ func ValidDiaryMediaVariant(path, tid string) bool {
 
 func ValidDiaryMediaTID(tid string) bool {
 	switch tid {
-	case "306x0.r", "460x0.r", "612x0.r", "790x0.r", "320x480", "480x720", "640x960", "800x1200":
+	case "306x0.r", "460x0.r", "612x0.r", "790x0.r", "320x480", "480x720", "640x960", "800x1200",
+		"f150x150", "f640x640": // the diary profile photo thumbnail and full view (iOS 2026-12-04)
 		return true
 	default:
 		return false

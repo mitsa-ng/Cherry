@@ -21,7 +21,7 @@ import (
 )
 
 func TestDiaryImageUploadDownloadRoundTrip(t *testing.T) {
-	tidVariants := []string{"306x0.r", "460x0.r", "612x0.r", "790x0.r", "320x480", "480x720", "640x960", "800x1200"}
+	tidVariants := []string{"306x0.r", "460x0.r", "612x0.r", "790x0.r", "320x480", "480x720", "640x960", "800x1200", "f150x150", "f640x640"}
 	for _, tc := range []struct {
 		format, uploadType, fileField string
 	}{
