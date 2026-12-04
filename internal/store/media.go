@@ -169,7 +169,7 @@ func MediaRefFile(raw string) (file string, ok bool) {
 		p = "/" + p
 	}
 	switch {
-	case p == DiaryDownloadPath || p == roomDownloadPath:
+	case p == DiaryDownloadPath || p == ProfilePhotoDownloadPath || p == roomDownloadPath:
 		q := u.Query()
 		userID, okUser := OneDiaryMediaQueryValue(q, "userid")
 		ctime, okTime := OneDiaryMediaQueryValue(q, "ctime")

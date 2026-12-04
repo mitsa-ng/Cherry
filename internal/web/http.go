@@ -513,6 +513,9 @@ func newMux(svc *auth.Service) http.Handler {
 	mux.HandleFunc("/lineplay/r/download.nhn", handleRoomImageDownload)
 	mux.HandleFunc("/lineplay/r/delete.nhn", handleRoomImageDelete)
 	mux.HandleFunc("/lineplay/m/upload.nhn", handleChatImageUpload)
+	// Diary profile photos (ReqObsDiaryImageUploadURL with eOBSTYPE p, the diary form): stored as diary photos.
+	mux.HandleFunc("/lineplay/p/upload.nhn", handleDiaryImageUpload)
+	mux.HandleFunc("/lineplay/p/download.nhn", handleDiaryImageDownload)
 	mux.HandleFunc("/lineplay/m/download.nhn", handleChatImageDownload)
 	mux.HandleFunc("/lineplay/pr/upload.nhn", handleProfileImageUpload)
 	mux.HandleFunc("/lineplay/pr/", handleProfileImageDownload)

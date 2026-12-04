@@ -9,6 +9,9 @@ import (
 
 const DiaryDownloadPath = "/lineplay/d/download.nhn"
 
+// ProfilePhotoDownloadPath is the diary profile photo download (eOBSTYPE p; same form and store as a diary photo).
+const ProfilePhotoDownloadPath = "/lineplay/p/download.nhn"
+
 func ValidDiaryMediaTuple(userID, ctime, oid string) bool {
 	if !ValidDiaryMediaUserID(userID) || !ValidDiaryMediaCTime(ctime) {
 		return false
@@ -65,7 +68,7 @@ func OptionalDiaryMediaQueryValue(query url.Values, key string) (string, bool) {
 }
 
 func ValidDiaryMediaVariant(path, tid string) bool {
-	if path != DiaryDownloadPath {
+	if path != DiaryDownloadPath && path != ProfilePhotoDownloadPath {
 		return false
 	}
 	return tid == "" || ValidDiaryMediaTID(tid)

@@ -62,6 +62,7 @@ func TestMediaRefFileForms(t *testing.T) {
 		"/lineplay/d/download.nhn?oid=1001_1760000000&ctime=1760000000&userid=1001&tid=640x960",
 		"https://obs.line-apps.com/lineplay/d/download.nhn?oid=1001_1760000000&ctime=1760000000&userid=1001",
 		"lineplay/d/download.nhn?oid=1001_1760000000&ctime=1760000000&userid=1001",
+		"lineplay/p/download.nhn?oid=1001_1760000000&ctime=1760000000&userid=1001",
 		"/lineplay/pr/1001_1760000000",
 		"/r/lineplay/pr/1001_1760000000",
 	} {
